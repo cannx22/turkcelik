@@ -1,0 +1,1 @@
+<div class="faaliyet"><?php foreach ($fa as $x): ?><article><?php if ($x['image']): ?><img src="<?= img($x['image']) ?>" alt="" loading="lazy"><?php endif ?><div><h3><?= e($x['title']) ?></h3><p><?= e($x['body']) ?></p></div></article><?php endforeach ?></div>

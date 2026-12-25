@@ -1,0 +1,1 @@
+<div class="tablo-kap"><table><thead><tr><th>Tarih</th><th>Tür</th><th>İşlem</th></tr></thead><tbody><?php foreach ($ls as $l): ?><tr><td><?= tarih($l['at'], true) ?></td><td><?= e($l['level']) ?></td><td><?= e($l['msg']) ?></td></tr><?php endforeach ?></tbody></table></div>

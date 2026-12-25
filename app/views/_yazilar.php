@@ -1,0 +1,1 @@
+<div class="yazilar"><?php foreach ($ya as $y): ?><a href="<?= url('bulten/' . $y['slug']) ?>"><?php if ($y['image']): ?><img src="<?= img($y['image']) ?>" alt="" loading="lazy"><?php endif ?><time datetime="<?= e($y['date']) ?>"><?= tarih($y['date']) ?></time><b><?= e($y['title']) ?></b><span><?= e($y['summary']) ?></span></a><?php endforeach ?></div>

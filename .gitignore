@@ -1,0 +1,8 @@
+# Veritabanı, yedekler ve kayıtlar repoya girmez
+/data/*
+!/data/.htaccess
+*.db
+*.db-*
+*.log
+.env
+/uploads/zz-test-*

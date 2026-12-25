@@ -1,0 +1,2 @@
+<section class="sayfa-bas"><div class="kap"><h1>Piyasa bülteni</h1><p>Demir çelik piyasasından notlar ve firma duyuruları.</p></div></section>
+<div class="kap bolum"><?php $ya = rows('SELECT * FROM posts WHERE visible=1 AND date<=? ORDER BY date DESC,id DESC LIMIT 60', [date('Y-m-d')]); if ($ya) require __DIR__ . '/_yazilar.php'; else echo '<p>Henüz yazı yayınlanmadı. Güncel fiyatlar için <a href="' . url('terminal') . '">terminale</a> bakabilirsiniz.</p>' ?></div>

@@ -1,0 +1,1 @@
+<?php if ($err): ?><div class="hata" role="alert"><b>Form gönderilmedi</b><ul><?php foreach ($err as $x): ?><li><?= e($x) ?></li><?php endforeach ?></ul></div><?php endif; $o = fn($k) => e(is_string($old[$k] ?? null) ? $old[$k] : ''); ?>

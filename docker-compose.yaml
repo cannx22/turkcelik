@@ -1,0 +1,14 @@
+services:
+  site:
+    build: .
+    restart: unless-stopped
+    environment:
+      # Coolify alan adını ve ilk yönetici parolasını kendisi üretir
+      - SERVICE_URL_SITE_80
+      - ADMIN_PAROLA=${SERVICE_PASSWORD_ADMIN}
+    volumes:
+      - veri:/var/www/html/data
+      - gorseller:/var/www/html/uploads
+volumes:
+  veri:
+  gorseller:

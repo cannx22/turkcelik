@@ -1,0 +1,1 @@
+<article class="kap dar"><p class="geri"><a href="<?= url('bulten') ?>">Piyasa bülteni</a></p><h1><?= e($y['title']) ?></h1><p class="kucuk"><?= tarih($y['date']) ?></p><?php if ($y['image']): ?><img class="yazi-img" src="<?= img($y['image']) ?>" alt=""><?php endif ?><div class="metin"><?= md($y['body']) ?></div></article>

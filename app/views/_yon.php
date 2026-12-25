@@ -1,0 +1,1 @@
+<?php /* $a: last_two() sonucu */ $y = $a['p'] > 0 ? 'art' : ($a['p'] < 0 ? 'dus' : 'sabit'); ?><i class="yon <?= $y ?>"><?= ['art' => '▲', 'dus' => '▼', 'sabit' => '•'][$y] ?> %<?= tl(abs($a['p']), 2) ?></i>

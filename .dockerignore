@@ -1,0 +1,9 @@
+.git
+.gitignore
+.gitattributes
+Dockerfile
+docker-compose.yaml
+*.md
+*.bat
+data/*
+!data/.htaccess

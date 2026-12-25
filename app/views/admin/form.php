@@ -1,0 +1,3 @@
+<p><a href="<?= url("yonetim/$sec") ?>"><?= e($m['ad']) ?> listesine dön</a></p>
+<form method="post" enctype="multipart/form-data" class="kart"><?= csrf_field() ?><div class="alanlar"><?php foreach ($m['f'] as $a => $f) alan($a, $f, $k[$a] ?? '') ?></div><div class="kaydet"><button class="b ana">Kaydet</button></div></form>
+<?php if ($id): ?><form method="post" data-onay="Kayıt kalıcı olarak silinsin mi?"><?= csrf_field() ?><input type="hidden" name="islem" value="sil"><?php if ($sec === 'bolgeler'): ?><label class="anahtar"><input type="checkbox" name="onay"><span>Elle girilmiş fiyat geçmişini de sil</span></label><?php endif ?><button class="b sil">Sil</button></form><?php endif ?>

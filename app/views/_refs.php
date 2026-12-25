@@ -1,0 +1,1 @@
+<ul class="refs"><?php foreach ($rf as $r): ?><li><?php if ($r['image']): ?><img src="<?= img($r['image']) ?>" alt="<?= e($r['name']) ?>" loading="lazy"><?php else: ?><b><?= e($r['name']) ?></b><?php endif ?></li><?php endforeach ?></ul>

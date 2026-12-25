@@ -1,0 +1,1 @@
+<div class="kap dar"><h1>Bu sayfa bulunamadı</h1><p class="giris">Adres değişmiş olabilir. Buradan devam edebilirsiniz:</p><p class="dgm-grup"><a class="dgm koyu-d" href="<?= url('/') ?>">Ana sayfa</a><a class="dgm cizgi-k" href="<?= url('terminal') ?>">Fiyat terminali</a></p></div>
