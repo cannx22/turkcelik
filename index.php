@@ -20,7 +20,7 @@ switch (true) {
     case $path === '/':
         view('home', ['title' => setting('seo_baslik'), 'nav' => '']); break;
     case $path === '/terminal':
-        view('terminal', ['title' => 'Demir fiyat terminali', 'desc' => 'Bölgelere göre güncel inşaat demiri fiyatları, fiyat geçmişi, hammadde ve döviz.', 'nav' => 'fiyat']); break;
+        view('terminal', ['title' => prices_public() ? 'Demir fiyat terminali' : 'Türkçelik Terminal', 'desc' => prices_public() ? 'Bölgelere göre güncel inşaat demiri fiyatları, fiyat geçmişi, hammadde ve döviz.' : 'Türkiye inşaat demiri endeksi, bölgesel piyasa hareketleri, hammadde ve döviz.', 'nav' => 'fiyat']); break;
     case $path === '/hesaplama':
         view('hesaplama', ['title' => 'Demir ağırlık, tonaj, KDV ve tevkifat hesaplama', 'desc' => 'Ø8–Ø32 çubuk adedinden toplam kilogram; adet, metre ve tonaj dönüşümü; KDV ve tevkifat hesabı; çelik hasır ağırlığı.', 'nav' => 'fiyat']); break;
     case $path === '/rehber':
@@ -44,7 +44,7 @@ switch (true) {
         view('ortaklar', ['title' => 'Çözüm Ortaklarımız', 'desc' => setting('ortak_metin'), 'nav' => 'cozum-ortaklari']); break;
     case $seg[0] === 'demir-fiyatlari' && count($seg) === 2:
         $r = row('SELECT * FROM regions WHERE slug=? AND visible=1', [$seg[1]]) ?? not_found();
-        view('bolge', ['title' => $r['name'] . ' demir fiyatları', 'desc' => $r['name'] . ' güncel inşaat demiri fiyatları: Ø8, Ø10, Ø12–Ø32, kangal ve çelik hasır. Günlük değişim ve fiyat geçmişi.', 'nav' => 'fiyat', 'r' => $r]); break;
+        view('bolge', ['title' => $r['name'] . (prices_public() ? ' demir fiyatları' : ' demir piyasası'), 'desc' => $r['name'] . (prices_public() ? ' güncel inşaat demiri fiyatları: Ø8, Ø10, Ø12–Ø32, kangal ve çelik hasır. Günlük değişim ve fiyat geçmişi.' : ' inşaat demiri endeksi: Ø8, Ø10, Ø12–Ø32, kangal ve çelik hasır. Günlük değişim, geçmiş ve fiyat teklifi.'), 'nav' => 'fiyat', 'r' => $r]); break;
     case $path === '/galeri':
         view('galeri', ['title' => 'Galeri', 'nav' => 'kurumsal']); break;
     case $path === '/bulten':
@@ -77,7 +77,7 @@ switch (true) {
         if (!$it || ($bolge && $bolge !== 'ortalama' && !$r)) json_out(['hata' => 'Kayıt yok'], 404);
         $gun = max(1, min(6000, (int) get('gun') ?: 90));
         $s = series($r, $it, date('Y-m-d', strtotime("-$gun days"))); $endeks = !prices_public() && $it['grp'] !== 'doviz';
-        if ($endeks && $s) { $b = reset($s); $s = array_map(fn($v) => round($v / $b * 100, 2), $s); }
+        if ($endeks && $s) { $b = baz_deger($r, $it) ?: reset($s); $s = array_map(fn($v) => round($v / $b * 100, 2), $s); }
         json_out(['endeks' => $endeks, 'birim' => $endeks ? 'puan' : $it['unit'], 'd' => array_keys($s), 'v' => array_values($s)]);
     case $path === '/api/yenile' && $isPost:
         /* Yerel PHP sunucusu tek iş parçacıklıdır; çekimi ayrı süreçte yap ki site beklemesin */

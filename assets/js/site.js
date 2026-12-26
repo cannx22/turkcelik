@@ -66,7 +66,7 @@ function ciz(kutu, seriler, birim) {
   const cizgi = sv('line', { y1: T, y2: B, stroke: '#a9b5bc', visibility: 'hidden' }); svg.append(cizgi); kutu.append(svg);
   const ip = el('div', 'ipucu'); ip.hidden = true; kutu.append(ip); const ana = seriler[0]; let sec = ana.d.length - 1;
   const goster = i => { sec = Math.max(0, Math.min(ana.d.length - 1, i)); const d = ana.d[sec], x = X(d); cizgi.setAttribute('x1', x); cizgi.setAttribute('x2', x); cizgi.setAttribute('visibility', 'visible');
-    ip.replaceChildren(el('div', 'kucuk', tarihTr(d)), ...seriler.map(s => { const k = s.d.indexOf(d), q = el('span'), i = el('i'); i.style.background = s.renk; const z = el('div'); z.append(el('b', '', k < 0 ? '–' : n(s.v[k], dec) + ' ' + birim), document.createTextNode(s.ad)); q.append(i, z); return q; }));
+    ip.replaceChildren(el('div', 'kucuk', tarihTr(d)), ...seriler.map(s => { const k = s.d.indexOf(d), q = el('span'), i = el('i'); i.style.background = s.renk; const z = el('div'); z.append(el('b', '', k < 0 ? '–' : n(s.v[k], birim === 'puan' ? 2 : dec) + ' ' + birim), document.createTextNode(s.ad)); q.append(i, z); return q; }));
     ip.hidden = false; const w = ip.offsetWidth; ip.style.left = Math.max(0, x + 14 + w > R ? x - w - 14 : x + 14) + 'px'; };
   const gizle = () => { ip.hidden = true; cizgi.setAttribute('visibility', 'hidden'); };
   svg.addEventListener('pointermove', e => { const px = e.clientX - svg.getBoundingClientRect().left; let a = 0, b = ana.d.length - 1; while (b - a > 1) { const m = (a + b) >> 1; X(ana.d[m]) < px ? a = m : b = m; } goster(px - X(ana.d[a]) < X(ana.d[b]) - px ? a : b); });
@@ -80,7 +80,7 @@ async function yukle(kutu, b, k, ad, kiyas, sonra) {
   try {
     const [a, o] = await Promise.all([gecmis(b, k, kutu.dataset.gun), kiyas ? gecmis('ortalama', k, kutu.dataset.gun) : null]);
     if (no !== kutu._no) return;
-    const birim = a.birim === 'TL' ? '₺' : a.birim, s = [{ ad, d: a.d, v: a.v, renk: RENK[0] }]; if (o?.d.length) s.push({ ad: 'Türkiye ortalaması', d: o.d, v: o.v, renk: RENK[1] });
+    const birim = a.birim === 'TL' ? '₺' : a.birim, s = [{ ad, d: a.d, v: a.v, renk: a.endeks && kutu.dataset.ana ? (a.v.at(-1) >= a.v[0] ? '#45cd8f' : '#ff8a80') : RENK[0] }]; if (o?.d.length) s.push({ ad: 'Türkiye ortalaması', d: o.d, v: o.v, renk: RENK[1] });
     ciz(kutu, s, birim); kutu.parentElement.querySelector('.anahtar')?.remove();
     if (s.length > 1) { const l = el('div', 'anahtar'); s.forEach(x => { const q = el('span'), i = el('i'); i.style.background = x.renk; q.append(i, x.ad); l.append(q); }); kutu.after(l); }
     sonra?.(a, birim);
@@ -94,16 +94,41 @@ const indir = (blob, ad) => { const u = URL.createObjectURL(blob), a = el('a'); 
 /* Ana sayfa grafiği ve fiyat haritası */
 const ag = $('#ana-grafik'), hr = $('#harita');
 if (ag) {
-  ag._yukle = () => { const s = ag.dataset.bolge || 'ortalama', ad = ag.dataset.ad || 'Türkiye ortalaması'; return yukle(ag, s, ag.dataset.kalem, ad, s !== 'ortalama', a => { const v = a.v, f = $('#ana-fiyat span'), y = v.length ? (v.at(-1) / v[0] - 1) * 100 : 0; $('#ana-baslik').textContent = ad; $('#ana-ort').hidden = s === 'ortalama'; if (f && v.length) f.textContent = n(v.at(-1)); const d = $('#ana-donem'); if (d) { d.textContent = v.length ? `${$('.aralik[data-grafik=ana-grafik] [aria-pressed=true]').textContent} ${yuzde(y)}` : ''; d.className = y > 0 ? 'art' : y < 0 ? 'dus' : ''; } }); };
-  $('#ana-ort').addEventListener('click', () => { delete ag.dataset.bolge; delete ag.dataset.ad; $$('.sec', hr ?? document.createElement('i')).forEach(x => x.classList.remove('sec')); ag._yukle(); });
+  ag._yukle = () => { const s = ag.dataset.bolge || 'ortalama', ad = ag.dataset.ad || ag.dataset.ana || 'Türkiye ortalaması'; return yukle(ag, s, ag.dataset.kalem, ad, s !== 'ortalama', a => { const v = a.v, f = $('#ana-fiyat span'), y = v.length ? (v.at(-1) / v[0] - 1) * 100 : 0; $('#ana-baslik').textContent = ad; $('#ana-ort').hidden = s === 'ortalama'; if (f && v.length) f.textContent = n(v.at(-1), a.endeks ? 2 : 0); const d = $('#ana-donem'); if (d) { d.textContent = v.length ? `${(x => x.dataset.ad ?? x.textContent)($('.aralik[data-grafik=ana-grafik] [aria-pressed=true]'))} ${yuzde(y)}` : ''; d.className = y > 0 ? 'art' : y < 0 ? 'dus' : ''; } }); };
+  const eb = $$('[data-endeks]'), ebSec = k => eb.forEach(x => x.setAttribute('aria-pressed', x.dataset.endeks === k));
+  eb.forEach(b => b.addEventListener('click', () => { delete ag.dataset.bolge; ag.dataset.ad = b.dataset.ad; ag.dataset.kalem = b.dataset.endeks; ebSec(b.dataset.endeks); if (hr) $$('.sec', hr).forEach(x => x.classList.remove('sec')); ag._yukle(); }));
+  $('#ana-ort').addEventListener('click', () => { delete ag.dataset.bolge; delete ag.dataset.ad; ag.dataset.kalem = 'd12'; ebSec('d12'); $$('.sec', hr ?? document.createElement('i')).forEach(x => x.classList.remove('sec')); ag._yukle(); });
   ag._yukle();
 }
-hr?.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (!ag) { location.href = `${BASE}/demir-fiyatlari/${b.dataset.bolge}`; return; } $$('.sec', hr).forEach(x => x.classList.remove('sec')); b.classList.add('sec'); ag.dataset.bolge = b.dataset.bolge; ag.dataset.ad = b.dataset.ad; ag._yukle(); if (innerWidth < 1021) ag.closest('section').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+hr?.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (!ag) { location.href = `${BASE}/demir-fiyatlari/${b.dataset.bolge}`; return; } $$('.sec', hr).forEach(x => x.classList.remove('sec')); b.classList.add('sec'); ag.dataset.bolge = b.dataset.bolge; ag.dataset.ad = b.dataset.ad; ag.dataset.kalem = 'd12'; $$('[data-endeks]').forEach(x => x.setAttribute('aria-pressed', false)); ag._yukle(); const kn = $('#ana-baslik').getBoundingClientRect(); if (kn.top < 60 || kn.top > innerHeight * .7) (ag.dataset.ana ? ag.parentNode : ag.closest('section')).scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+
+/* Demirden Türkiye: sınırın içi çubuk kesitleriyle dizilir. Batıdan doğuya kor halinde gelir, soğur; hareketi güçlü şehirler sıcak kalır. */
+const hcv = hr && $('canvas', hr);
+if (hcv) {
+  const KAT = 40, yol = new Path2D($('.hr-yedek path', hr).getAttribute('d')), x = hcv.getContext('2d'), sade = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const sehir = $$('button', hr).map(b => ({ b, x: parseFloat(b.style.left) * 10, y: parseFloat(b.style.top) * 4.28, t: +b.style.getPropertyValue('--t') }));
+  const DUR = [[0, [70, 83, 92]], [.35, [176, 122, 84]], [.65, [240, 150, 66]], [1, [255, 214, 140]]];
+  const renk = h => { let i = 1; while (i < 3 && h > DUR[i][0]) i++; const [a, p] = DUR[i - 1], [b, q] = DUR[i], o = Math.max(0, Math.min(1, (h - a) / (b - a))); return p.map((c, k) => Math.round(c + (q[k] - c) * o)); };
+  let nok = [], pul = [], S = 0, oran = 1, bas = 0, dalga = null, don = 0;
+  const kur = () => { const W = hr.clientWidth, H = W * .428, dpr = Math.min(2, devicePixelRatio || 1); if (W < 80) return; hcv.width = W * dpr; hcv.height = H * dpr; oran = W / 1000; S = Math.max(7, Math.min(13, W / 62)) / oran; const r = S * .43 * oran * dpr; nok = [];
+    for (let y = S / 2, j = 0; y < 428; y += S * .866, j++) for (let u = (j % 2 ? S : S / 2); u < 1000; u += S) if (x.isPointInPath(yol, u, y)) { let h = 0; sehir.forEach(c => { const d2 = (c.x - u) ** 2 + (c.y - y) ** 2; h = Math.max(h, (.42 + .5 * c.t) * Math.exp(-d2 / (2 * (17 + 13 * c.t) ** 2))); }); nok.push([u, y, h]); }
+    pul = Array.from({ length: KAT + 1 }, (_, k) => { const c = document.createElement('canvas'), q = c.getContext('2d'), R = Math.ceil(r) + 1, [a, b, d] = renk(k / KAT), g = q; c.width = c.height = R * 2; const gr = g.createRadialGradient(R - r * .3, R - r * .35, r * .1, R, R, r); const ac = (m, v) => Math.min(255, Math.round(m * v)); gr.addColorStop(0, `rgb(${ac(a, 1.45)},${ac(b, 1.45)},${ac(d, 1.45)})`); gr.addColorStop(.6, `rgb(${a},${b},${d})`); gr.addColorStop(1, `rgb(${ac(a, .5)},${ac(b, .5)},${ac(d, .5)})`); g.fillStyle = gr; g.beginPath(); g.arc(R, R, r, 0, 7); g.fill(); return c; });
+    hcv.dataset.nokta = nok.length; };
+  const ciz3 = t => { don = 0; const g = bas ? t - bas : 1e9, w = dalga ? t - dalga.t : 1e9, k = hcv.width / 1000; let surer = g < 2300 || w < 1300; x.clearRect(0, 0, hcv.width, hcv.height);
+    for (const [u, y, h0] of nok) { let h = h0, al = 1; if (g < 2300) { const o = g - u * .95; if (o < 0) continue; al = Math.min(1, o / 160); h = Math.max(h, 1 - o / 1150); } if (w < 1300) { const d = Math.hypot(u - dalga.x, y - dalga.y); h = Math.max(h, Math.exp(-(((d - w * .32) / 26) ** 2)) * (1 - w / 1300)); }
+      const p = pul[Math.max(0, Math.min(KAT, Math.round(h * KAT)))]; x.globalAlpha = al; x.drawImage(p, u * k - p.width / 2, y * k - p.height / 2); }
+    x.globalAlpha = 1; if (surer) don = requestAnimationFrame(ciz3); else hr.dataset.hazir = 1; };
+  const oyna = () => { if (!don) don = requestAnimationFrame(ciz3); };
+  kur(); hr.classList.add('dizili'); if (sade) oyna(); else new IntersectionObserver((e, o) => { if (e.some(q => q.isIntersecting)) { o.disconnect(); bas = performance.now(); oyna(); } }, { threshold: .15 }).observe(hr);
+  sehir.forEach(c => c.b.addEventListener('click', () => { if (sade) return; dalga = { x: c.x, y: c.y, t: performance.now() }; oyna(); }));
+  let hz; addEventListener('resize', () => { clearTimeout(hz); hz = setTimeout(() => { kur(); oyna(); }, 160); });
+}
 
 /* Tablo sıralama, birim ve grup seçimi */
 $$('table.sirali').forEach(t => $$('thead th.s:not(.trend)', t).forEach(th => { const b = el('button', 'sirala', th.textContent); b.type = 'button'; th.replaceChildren(b); const ix = [...th.parentNode.children].indexOf(th);
   b.addEventListener('click', () => { const yon = th.getAttribute('aria-sort') === 'ascending' ? -1 : 1; $$('th', t).forEach(x => x.removeAttribute('aria-sort')); th.setAttribute('aria-sort', yon === 1 ? 'ascending' : 'descending');
     const d = tr => { const c = tr.children[ix]?.dataset.v; return c ? +c : null; }, tb = $('tbody', t); [...tb.children].sort((a, b) => { const x = d(a), y = d(b); return x == null ? (y == null ? 0 : 1) : y == null ? -1 : (x - y) * yon; }).forEach(r => tb.append(r)); }); }));
+$('#satis-suz')?.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $$('button', b.parentNode).forEach(x => x.setAttribute('aria-pressed', x === b)); $$('#bolgeler tbody tr').forEach(t => t.hidden = b.dataset.suz !== '' && t.dataset.satis !== b.dataset.suz); });
 const mt = $('#masa-tablo');
 mt?.addEventListener('click', e => { const b = e.target.closest('.cip button'); if (!b) return; $$('button', b.parentNode).forEach(x => x.setAttribute('aria-pressed', x === b));
   if (b.dataset.tablo) $$('[data-icerik]', mt).forEach(x => x.hidden = x.dataset.icerik !== b.dataset.tablo); else $$('[data-tl]', mt).forEach(x => x.textContent = b.dataset.birim === 'kg' ? n(x.dataset.tl / 1000, 2) : n(+x.dataset.tl)); });
@@ -189,7 +214,7 @@ if (tg) {
   const tb = $('#t-bolge'), tk = $('#t-kalem'); let son = null;
   const uygun = () => { const r = bolge(tb.value); $$('option', tk).forEach(o => { const genel = ['hammadde', 'doviz'].includes(o.dataset.grp); o.disabled = r ? !r.p[o.value] : !P.avg[o.value]; if (genel && !r) o.disabled = !P.avg[o.value]; }); if (tk.selectedOptions[0]?.disabled) tk.value = $$('option', tk).find(o => !o.disabled)?.value ?? 'd12'; };
   tg._yukle = () => { uygun(); const r = bolge(tb.value), ad = r?.name ?? 'Türkiye ortalaması', it = P.items[tk.value], hz = `${ad}, ${it.short}`;
-    yukle(tg, tb.value, tk.value, ad, !!r, (a, birim) => { son = { a, ad: hz }; $('#t-baslik').textContent = hz; const v = a.v, d = it.grp === 'doviz' ? 2 : 0;
+    yukle(tg, tb.value, tk.value, ad, !!r, (a, birim) => { son = { a, ad: hz }; $('#t-baslik').textContent = hz; const v = a.v, d = a.endeks || it.grp === 'doviz' ? 2 : 0;
       $('#t-ozet').textContent = v.length ? `${n(v.at(-1), a.endeks ? 2 : d)} ${birim}, dönemde ${yuzde((v.at(-1) / v[0] - 1) * 100)}. En düşük ${n(Math.min(...v), d)}, en yüksek ${n(Math.max(...v), d)}` : 'Kayıt yok';
       const t = $('#t-tablo tbody'); t.replaceChildren(...a.d.map((x, i) => { const tr = el('tr'), p = i ? (v[i] / v[i - 1] - 1) * 100 : 0; tr.append(el('td', '', tarihTr(x)), el('td', 's', n(v[i], d) + ' ' + birim), el('td', 's', yuzde(p))); return tr; }).reverse().slice(0, 400)); }); };
   tb.addEventListener('change', tg._yukle); tk.addEventListener('change', tg._yukle);
@@ -197,9 +222,9 @@ if (tg) {
   tg._yukle();
   $('#t-csv').addEventListener('click', () => { if (!son) return; const u = URL.createObjectURL(new Blob(['\ufeffTarih;Değer\n' + son.a.d.map((d, i) => d + ';' + String(son.a.v[i]).replace('.', ',')).join('\n')], { type: 'text/csv' })), a = el('a'); a.href = u; a.download = son.ad.replace(/[^\wğüşıöçĞÜŞİÖÇ]+/g, '-') + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1e3); });
 
-  const ort = P.avg.d12?.v, fr = $('#t-fark'), liste = P.regions.filter(r => r.p.d12);
-  if (ort != null) { const f = liste.map(r => [r.name, r.p.d12.v - ort]).sort((a, b) => b[1] - a[1]), mx = Math.max(...f.map(x => Math.abs(x[1])), 1);
-    f.forEach(([ad, x]) => { const s = el('div', 'fark'), k = el('div'), i = el('i', x >= 0 ? 'p' : 'n'); i.style.width = Math.abs(x) / mx * 50 + '%'; k.append(i); s.title = `${ad}: ${para(ort + x)}`; s.append(el('span', '', ad), k, el('b', '', (x > 0 ? '+' : x < 0 ? '−' : '') + n(Math.abs(x)))); fr.append(s); });
+  const al1 = x => x?.v ?? x?.e, ort = al1(P.avg.d12), pn = !P.open, fr = $('#t-fark'), liste = P.regions.filter(r => r.p.d12);
+  if (ort != null) { const f = liste.map(r => [r.name, al1(r.p.d12) - ort]).sort((a, b) => b[1] - a[1]), mx = Math.max(...f.map(x => Math.abs(x[1])), pn ? .1 : 1);
+    f.forEach(([ad, x]) => { const s = el('div', 'fark'), k = el('div'), i = el('i', x >= 0 ? 'p' : 'n'); i.style.width = Math.abs(x) / mx * 50 + '%'; k.append(i); s.title = `${ad}: ${pn ? n(ort + x, 2) + ' puan' : para(ort + x)}`; s.append(el('span', '', ad), k, el('b', '', (x > 0 ? '+' : x < 0 ? '−' : '') + n(Math.abs(x), pn ? 2 : 0))); fr.append(s); });
   } else fr.append(el('p', 'soluk', 'Bölge fiyatları için satış ekibimize yazın.'));
 
   /* Komut satırı: "ankara 16mm 25 ton", "izmir 8 400 adet" */

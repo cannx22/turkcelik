@@ -129,6 +129,7 @@ case 'icerik': case 'vitrin': case 'ayarlar':
             if ($tip === 'url' && $v !== '' && !preg_match('#^https?://#', $v)) { $bad[] = "$ad https:// ile başlamalı"; continue; }
             if ($tip === 'kalemler') $v = implode(',', array_filter((array) ($_POST[$k] ?? []), fn($x) => is_string($x) && isset(items()[$x])));
             if ($tip === 'sec' && !isset($f[3][$v])) continue;
+            if ($tip === 'tarih' && $v !== '' && (!preg_match('/^(\d{4})-(\d\d)-(\d\d)$/', $v, $m) || !checkdate((int) $m[2], (int) $m[3], (int) $m[1]) || $v > date('Y-m-d'))) { $bad[] = "$ad geçerli bir geçmiş tarih olmalı"; continue; }
             if ($tip === 'tam' && $v !== '') { if (!ctype_digit($v) || $v < $f[3][0] || $v > $f[3][1]) { $bad[] = "$ad {$f[3][0]} ile {$f[3][1]} arasında olmalı"; continue; } $v = (string) (int) $v; }
             if ($tip === 'baglanti' && $v !== '') { $v = ltrim($v, '/'); if (!bag_gecerli($v)) { $bad[] = "$ad geçerli bir adres değil"; continue; } }
             if ($tip === 'bolge' && !val('SELECT 1 FROM regions WHERE slug=?', [$v])) continue;

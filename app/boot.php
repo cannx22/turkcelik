@@ -11,5 +11,6 @@ require __DIR__ . '/db.php';
 require __DIR__ . '/helpers.php';
 require __DIR__ . '/market.php';
 require __DIR__ . '/harita.php';
+require __DIR__ . '/endeks.php';
 require __DIR__ . '/sayac.php';
 db();

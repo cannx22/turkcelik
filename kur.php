@@ -12,7 +12,7 @@ if ($a !== '--gecmis' && !val('SELECT COUNT(*) FROM users')) {
 }
 if ($a === '--hesap') exit;
 echo 'Uzun dönem ortalama: ', $uzun = import_long_history(), " kayıt\n";
-$r = fetch_prices(date('Y-m-d', strtotime('-1 year')));
+$r = fetch_prices(min(date('Y-m-d', strtotime('-1 year')), date('Y-m-d', strtotime(endeks_baz() . ' -7 days'))));
 echo "Bölgesel geçmiş (1 yıl): {$r['n']} kayıt\n", implode("\n", array_slice($r['warn'], 0, 20)), "\n";
 echo 'Döviz: ', fetch_fx(45), " kayıt\n";
 set_setting('son_deneme', (string) time());

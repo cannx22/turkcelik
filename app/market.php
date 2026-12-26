@@ -31,14 +31,14 @@ function last_two(array $s): ?array {
     $k = array_keys($s); $n = count($k); $v = $s[$k[$n - 1]]; $p = $n > 1 ? $s[$k[$n - 2]] : null;
     return ['v' => $v, 'd' => $k[$n - 1], 'p' => $p ? round(($v - $p) / $p * 100, 2) : 0.0, 's' => array_values(array_slice($s, -30))];
 }
-/* Tüm piyasa panosu. Fiyatlar gizliyse yalnızca yüzde ve 100 bazlı seri döner. */
+/* Tüm piyasa panosu. Fiyatlar gizliyse yalnızca yüzde ve baz günü 100 olan endeks döner. */
 function board(bool $admin = false): array {
     static $c = [];
     if (isset($c[(int) $admin])) return $c[(int) $admin];
     $from = date('Y-m-d', strtotime('-60 days'));
     $mask = !$admin && !prices_public();
-    $fix = function (?array $l, array $it) use ($mask) {
-        if ($l && $mask && $it['grp'] !== 'doviz') { $b = $l['s'][0] ?: 1; $l['s'] = array_map(fn($x) => round($x / $b * 100, 2), $l['s']); $l['v'] = null; }
+    $fix = function (?array $l, array $it, ?array $r = null) use ($mask) {
+        if ($l && $mask && $it['grp'] !== 'doviz') { $b = baz_deger($r, $it) ?: ($l['s'][0] ?: 1); $l['s'] = array_map(fn($x) => round($x / $b * 100, 2), $l['s']); $l['v'] = null; $l['e'] = end($l['s']); }
         return $l;
     };
     $b = ['regions' => [], 'avg' => [], 'items' => []];
@@ -52,7 +52,7 @@ function board(bool $admin = false): array {
             if (!in_array($it['grp'], ['cubuk', 'kangal', 'hasir'], true)) continue;
             /* Elle yönetilen bölgede son girilen fiyat, yenisi girilene kadar geçerlidir. */
             $s = series($r, $it, $r['mode'] === 'oto' ? $from : '0000');
-            if ($l = $fix(last_two($s), $it)) $o['p'][$k] = $l;
+            if ($l = $fix(last_two($s), $it, $r)) $o['p'][$k] = $l;
         }
         $b['regions'][] = $o;
     }

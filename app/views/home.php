@@ -1,4 +1,5 @@
 <?php $b = board(); $open = $b['open']; $ilk = ['cap' => isset(CUBUK[(int) ay('istif_cap')]) ? (int) ay('istif_cap') : 16, 'adet' => max(1, (int) ay('istif_adet'))]; $gI = ay('b_istif') === '1'; $ilkKg = $ilk['adet'] * CUBUK[$ilk['cap']]; ?>
+<?php if ($open): ?>
 <section class="acilis">
   <div class="kap acilis-ust">
     <div class="acilis-yazi">
@@ -50,6 +51,25 @@
   <p class="kucuk not"><?= e(setting('fiyat_notu')) ?> <a href="<?= url('sayfa/yasal-uyari') ?>">Yasal uyarı</a></p>
 </div></section>
 <?php endif ?>
+<?php else: require __DIR__ . '/_endeks.php'; if ($gI): ?>
+<section class="acilis istif-bolum">
+  <div class="kap acilis-ust">
+    <div class="acilis-yazi">
+      <h2><?= nl2br(e(ay('istif_baslik'))) ?></h2>
+      <p><?= e(ay('istif_metin')) ?></p>
+    </div>
+    <div class="istif"><canvas id="istif" role="img" aria-label="Girdiğiniz adet kadar demir çubuğun kesit görünümü"></canvas><p id="istif-not" hidden></p></div>
+  </div>
+  <?php if ($gI): ?>
+  <form class="kap olcer" id="olcer" aria-label="Demir ağırlık hesaplama">
+    <fieldset><legend>Demir çapı, mm</legend>
+      <div class="caplar"><?php foreach (CUBUK as $c => $k): ?><label><input type="radio" name="cap" value="<?= $c ?>"<?= $c === $ilk['cap'] ? ' checked' : '' ?>><i style="--c:<?= $c ?>"></i><span><?= $c ?></span></label><?php endforeach ?></div></fieldset>
+    <label class="olcer-adet">Çubuk adedi (12 m)<span class="adet"><button type="button" data-ek="-1" aria-label="Bir azalt">−</button><input name="adet" inputmode="numeric" value="<?= $ilk['adet'] ?>" autocomplete="off"><button type="button" data-ek="1" aria-label="Bir artır">+</button></span></label>
+    <output aria-live="polite"><small>Teorik ağırlık</small><strong data-o="kg"><?= tl($ilkKg, 2) ?> kg</strong><span data-o="islem"><?= $ilk['adet'] ?> × <?= tl(CUBUK[$ilk['cap']], 2) ?> kg</span></output>
+    <div class="olcer-son"><a class="dgm wa" data-o="wa-kg" href="<?= e(wa('', 'agirlik')) ?>" target="_blank" rel="noopener"><?= icon('wa') ?>Fiyat sor</a><a class="baglanti" href="<?= url('hesaplama') ?>#cubuk">Birden çok çap gir</a></div>
+  </form><?php endif ?>
+</section>
+<?php endif; endif ?>
 
 <?php if (setting('b_tir') === '1'): $tt = max(1, (int) (float) setting('tir_ton', '26')); $tb = max(1, (int) ay('tir_basla')); $tm = $tt * max(1, min(8, (int) ay('tir_azami'))); ?>
 <section class="tir-bolum"><form class="kap" id="tir"><div class="tir-bas"><div><h2><?= e(ay('tir_baslik')) ?></h2><p><?= e(ay('tir_metin')) ?></p></div>
@@ -66,7 +86,7 @@
 <?php endif ?>
 
 <?php if (setting('b_hakkimizda') === '1'): ?>
-<section class="marka"><img src="<?= img(setting('hak_gorsel')) ?>" alt="<?= e(setting('firma')) ?> binası" loading="lazy"><div class="kap marka-ic"><h2><?= e(setting('hak_baslik')) ?></h2><div><p><?= e(setting('hak_ozet')) ?></p><a class="baglanti" href="<?= url('hakkimizda') ?>">Hakkımızda</a></div></div></section>
+<section class="marka"><img src="<?= img(ay('marka_gorsel')) ?>" alt="" loading="lazy"><div class="kap marka-ic"><h2><?= e(setting('hak_baslik')) ?></h2><div><p><?= e(setting('hak_ozet')) ?></p><a class="baglanti" href="<?= url('hakkimizda') ?>">Hakkımızda</a></div></div></section>
 <?php endif; if (setting('b_guven') === '1' && ($f = rows('SELECT * FROM facts WHERE visible=1 ORDER BY sort,id LIMIT 3'))): ?><dl class="kap guven"><?php foreach ($f as $x): ?><div><dd><?= e($x['value']) ?></dd><dt><?= e($x['label']) ?></dt></div><?php endforeach; if (setting('sayac_goster') === '1'): ?><div><dd data-sayac><?= tl(sayac()) ?></dd><dt>site ziyareti (sayaç <?= tl(setting('sayac_taban')) ?>’den başlatıldı)</dt></div><?php endif ?></dl><?php endif ?>
 
 <?php if (setting('b_faaliyet') === '1' && ($fa = rows('SELECT * FROM areas WHERE visible=1 ORDER BY sort,id'))): ?>

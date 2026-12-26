@@ -1,6 +1,6 @@
 <?php
 /* Veritabanı güncellemeleri. Panelden değiştirilmiş içeriklerin üzerine yazmaz. */
-function guncelle(PDO $db): void { guncelle_1($db); guncelle_2($db); guncelle_3($db); }
+function guncelle(PDO $db): void { guncelle_1($db); guncelle_2($db); guncelle_3($db); guncelle_4($db); }
 function guncelle_1(PDO $db): void {
     if ((int) $db->query('PRAGMA user_version')->fetchColumn() >= 1) return;
     $db->exec('BEGIN IMMEDIATE');
@@ -84,6 +84,42 @@ function guncelle_3(PDO $db): void {
         $s = $db->prepare('UPDATE regions SET lon=?, lat=?, etiket=? WHERE slug=?');
         foreach (SEHIR as $k => $x) $s->execute([$x[0], $x[1], $x[2], $k]);
         $db->exec('PRAGMA user_version=3');
+        $db->exec('COMMIT');
+    } catch (Throwable $t) { $db->exec('ROLLBACK'); throw $t; }
+}
+/* Endeks terminali: fiyatlar gizlenir, dil Türkiye ölçeğine çekilir. Panelden değiştirilmiş yazılara dokunulmaz. */
+function guncelle_4(PDO $db): void {
+    if ((int) $db->query('PRAGMA user_version')->fetchColumn() >= 4) return;
+    $db->exec('BEGIN IMMEDIATE');
+    if ((int) $db->query('PRAGMA user_version')->fetchColumn() >= 4) { $db->exec('COMMIT'); return; }
+    try {
+        $db->exec("UPDATE settings SET v='0' WHERE k='fiyat_goster'; INSERT INTO settings(k,v) VALUES('kote_goster','0') ON CONFLICT(k) DO UPDATE SET v='0'");
+        $s = $db->prepare('UPDATE settings SET v=? WHERE k=? AND v=?');
+        foreach ([
+            ['hero_baslik', "Çeyrek asırdır\nsağlam temellerde.", 'Türkçelik Terminal'],
+            ['hero_metin', 'Kayseri merkezli demir çelik tedariği. Demirinizin ağırlığını hesaplayın, bölge fiyatlarını izleyin, satış ekibimize doğrudan ulaşın.', 'Türkiye demir çelik piyasası tek ekranda: günlük endeks, bölgesel hareket, hammadde ve kur.'],
+            ['seo_baslik', 'Türkçelik Metal Market | Güncel demir fiyatları ve inşaat demiri', 'Türkçelik Terminal | Türkiye demir endeksi ve demir fiyatları'],
+            ['seo_aciklama', 'Kayseri ve Payas depolarından nervürlü inşaat demiri, çelik hasır ve filmaşin. Bölgelere göre güncel demir fiyatları, tonaj, KDV ve tevkifat hesaplama.', 'Türkiye inşaat demiri endeksi, bölgesel piyasa hareketleri, hammadde ve kur. Nervürlü demir, çelik hasır ve filmaşin için Türkiye geneline fiyat teklifi.'],
+            ['urun_metin', 'Kayseri, Ankara, Yozgat, Sivas ve İskenderun Payas’taki depolarımızdan Türkiye’nin her yerine.', 'Beş ildeki depolarımızdan Türkiye’nin her yerine.'],
+            ['fiyat_notu', 'Fiyatlar piyasa referansıdır, bağlayıcı teklif değildir. Nakliye hariç, fabrika/depo teslim. Kesin fiyat miktar, teslim yeri ve ödeme koşuluna göre belirlenir.', 'Endeks, referans piyasa verisinin baz gününe göre değişimini gösterir; satış fiyatı değildir. Kesin fiyat miktar, teslim yeri ve ödeme koşuluna göre belirlenir.'],
+            ['hak_vizyon', 'Kayseri merkezli firmamız, İç Anadolu başta olmak üzere tüm Türkiye’de kaliteden ödün vermeden demir çelik, inşaat ve lojistikte sektör liderliğini sürdürmeyi; ilerleyen yıllarda Türkiye sınırlarını aşarak dünya çapında sağlam temellere dayanan bir firma olmayı hedefler.', 'Firmamız, tüm Türkiye’de kaliteden ödün vermeden demir çelik, inşaat ve lojistikte sektör liderliğini sürdürmeyi; ilerleyen yıllarda Türkiye sınırlarını aşarak dünya çapında sağlam temellere dayanan bir firma olmayı hedefler.'],
+            /* Ana sayfa araçları formu kaydedildiyse eski varsayılanlar da saklanmıştır */
+            ['ust_dugme', 'Fiyat sor', 'Teklif al'], ['hero_d1', 'Bugünün fiyatları', 'Kişiye özel teklif al'], ['hero_d1u', '#fiyatlar', 'teklif-iste'], ['hero_d2', 'Firmamızı tanıyın', 'Terminali aç'], ['hero_d2u', 'hakkimizda', 'terminal'], ['harita_baslik', 'Fiyat haritası', 'Türkiye demir haritası'],
+        ] as [$k, $eski, $yeni]) $s->execute([$yeni, $k, $eski]);
+        $s = $db->prepare('UPDATE links SET title=?, body=? WHERE grup=? AND title=? AND url=?');
+        foreach ([['Terminal', '', 'ust', 'Fiyatlar ve Araçlar', 'terminal'], ['Türkçelik Terminal', '', 'fiyat', 'Fiyat terminali', 'terminal'], ['Bölge endeksleri', 'Günlük hareket, geçmiş ve karşılaştırma.', 'arac', 'Bölge fiyatları', 'terminal']] as $x) $s->execute($x);
+        $db->prepare('UPDATE facts SET label=? WHERE label=?')->execute(['ilde depo, Türkiye’nin her yerine sevkiyat', 'ilde depo: Kayseri, Ankara, Yozgat, Sivas, Hatay']);
+        $db->prepare('UPDATE views SET body=replace(body,?,?)')->execute(['Kayseri, Ankara, Yozgat, Sivas ve Hatay’daki depolarımızdan', 'Beş ildeki depolarımızdan']);
+        $db->prepare('UPDATE faqs SET title=?, body=? WHERE title=?')->execute(['Türkçelik Endeksi nedir, ne sıklıkla güncellenir?', 'Endeks, demirin baz gününe göre ne kadar değiştiğini gösterir: baz günü 100 kabul edilir, 125 değeri o günden bu yana %25 artış demektir. TL/ton fiyatı değildir. Piyasa verisi gün içinde otomatik kontrol edilir. Kesin fiyatı miktar, teslim yeri ve ödeme koşuluna göre satış ekibimizden alabilirsiniz.', 'Sitedeki fiyatlar ne sıklıkla güncelleniyor?']);
+        $db->exec("UPDATE pages SET body=replace(replace(body,'## Fiyatların niteliği','## Endeks ve fiyatların niteliği'),'Sitedeki demir, çelik ve hammadde fiyatları piyasayı izlemeniz için yayımlanan referans değerlerdir.','Sitedeki endeks, demir, çelik ve hammadde referans fiyatlarının baz gününe göre değişimini gösterir; piyasayı izlemeniz için yayımlanır.') WHERE slug='yasal-uyari'");
+        $db->exec("UPDATE areas SET image='urun-8.jpg' WHERE image='santiye.jpg'"); // vinç fotoğrafı artık tanıtım bölümünde
+        /* Bölge sırası hiç değiştirilmediyse büyük pazarlardan başla */
+        $sira = ['kayseri', 'payas', 'iskenderun', 'ankara', 'istanbul', 'izmir', 'karabuk', 'kirikkale', 'samsun', 'sivas', 'gebze', 'biga', 'tekirdag', 'bilecik'];
+        if ($db->query('SELECT slug FROM regions ORDER BY sort,id')->fetchAll(PDO::FETCH_COLUMN) === $sira) {
+            $s = $db->prepare('UPDATE regions SET sort=? WHERE slug=?');
+            foreach (['istanbul', 'ankara', 'izmir', 'iskenderun', 'karabuk', 'samsun', 'gebze', 'tekirdag', 'biga', 'bilecik', 'kirikkale', 'sivas', 'kayseri', 'payas'] as $i => $x) $s->execute([$i + 1, $x]);
+        }
+        $db->exec('PRAGMA user_version=4');
         $db->exec('COMMIT');
     } catch (Throwable $t) { $db->exec('ROLLBACK'); throw $t; }
 }
