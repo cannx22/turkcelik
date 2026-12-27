@@ -25,3 +25,9 @@ Boş veritabanıyla sıfırdan kurulum: `php kur.php` (1 yıllık bölgesel, 201
 ## Klasörler
 - `app/market.php` fiyat motoru ve kaynaktan çekme, `app/views` sayfalar, `app/admin` yönetim paneli
 - `data` veritabanı ve kayıtlar, `uploads` görseller
+
+## TCD ve misafir ekranı
+
+- `/tcd`: Türkçelik Demir Endeksi (TCD) tanıtımı ve hesaplama yöntemi. Metin panelde Ana sayfa araçları > TCD sayfası ve misafir ekranı bölümündedir.
+- `/ekran`: televizyon ve projeksiyon için tam ekran TCD. F tuşu tam ekran, ok tuşları bölüm değiştirir. Karşılama yazısı ekranın kendi düğmelerinden girilir ve yalnızca o cihazda saklanır.
+- Terminal ve misafir ekranı açık kaldıkça veriyi 5 dakikada bir kendileri tazeler.

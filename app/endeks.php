@@ -34,3 +34,23 @@ function nabiz(array $b): array {
 function kilit(string $bolge, string $src): string {
     return '<a class="kilit" href="' . e(wa($bolge === '' ? 'Merhaba, bugünkü demir fiyatını öğrenmek istiyorum.' : "Merhaba, $bolge için bugünkü demir fiyatını öğrenmek istiyorum.", $src)) . '" target="_blank" rel="noopener"><i aria-hidden="true">••.•••&nbsp;₺</i><span>Fiyatı öğren' . ($bolge === '' ? '' : '<span class="gizli">: ' . e($bolge) . '</span>') . '</span></a>';
 }
+/* Türkçelik Demir Endeksi (TCD): Ø12–Ø32 Türkiye ortalamasının baz gününe oranı. Dönem değişimleri grafikteki ile aynı kuralla hesaplanır. */
+function tcd(): ?array {
+    static $c = false; if ($c !== false) return $c;
+    $it = items()['d12'] ?? null; $s = $it ? series(null, $it) : []; $b = $s ? baz_deger(null, $it) : null;
+    if (!$b) return $c = null;
+    $s = array_map(fn($v) => round($v / $b * 100, 2), $s); $k = array_keys($s); $son = end($s); $on = count($s) > 1 ? $s[$k[count($k) - 2]] : $son; $don = []; $yil = [];
+    foreach (['1 hafta' => 7, '1 ay' => 30, '3 ay' => 90, '1 yıl' => 365] as $ad => $g) {
+        $t = date('Y-m-d', strtotime("-$g days")); $p = array_filter($s, fn($d) => $d >= $t, ARRAY_FILTER_USE_KEY); if ($g === 365) $yil = $p;
+        if ($p) $don[$ad] = round(($son / reset($p) - 1) * 100, 2);
+    }
+    return $c = ['v' => $son, 'd' => end($k), 'p' => round(($son / $on - 1) * 100, 2), 'don' => $don, 'yuk' => max($yil ?: [$son]), 'dus' => min($yil ?: [$son]), 'ilk' => $k[0]];
+}
+/* Endekse giren şehirler: son 30 günde verisi olan kaynak bölgeleri */
+function tcd_sehirler(): array {
+    $r = rows("SELECT DISTINCT source FROM raw WHERE source>0 AND item_id=(SELECT id FROM items WHERE key='d12') AND date>=?", [date('Y-m-d', strtotime('-30 days'))]);
+    $a = array_filter(array_map(fn($x) => KAYNAK_BOLGE[(int) $x['source']] ?? null, $r)); $sira = fn($x) => strtr($x, ['Ç' => 'Cz', 'ç' => 'cz', 'I' => 'Hz', 'ı' => 'hz', 'İ' => 'I', 'Ö' => 'Oz', 'Ş' => 'Sz', 'Ü' => 'Uz', 'ğ' => 'gz', 'ö' => 'oz', 'ş' => 'sz', 'ü' => 'uz']);
+    usort($a, fn($x, $y) => strcmp($sira($x), $sira($y)));
+    return array_values($a);
+}
+function yuzde_i(?float $x, int $o = 2): string { return $x === null ? '–' : '<i class="yon ' . yon_sinif($x) . '">' . yuzde($x, $o) . '</i>'; }

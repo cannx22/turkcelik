@@ -1,6 +1,6 @@
 <?php
 /* Veritabanı güncellemeleri. Panelden değiştirilmiş içeriklerin üzerine yazmaz. */
-function guncelle(PDO $db): void { guncelle_1($db); guncelle_2($db); guncelle_3($db); guncelle_4($db); }
+function guncelle(PDO $db): void { guncelle_1($db); guncelle_2($db); guncelle_3($db); guncelle_4($db); guncelle_5($db); }
 function guncelle_1(PDO $db): void {
     if ((int) $db->query('PRAGMA user_version')->fetchColumn() >= 1) return;
     $db->exec('BEGIN IMMEDIATE');
@@ -120,6 +120,25 @@ function guncelle_4(PDO $db): void {
             foreach (['istanbul', 'ankara', 'izmir', 'iskenderun', 'karabuk', 'samsun', 'gebze', 'tekirdag', 'biga', 'bilecik', 'kirikkale', 'sivas', 'kayseri', 'payas'] as $i => $x) $s->execute([$i + 1, $x]);
         }
         $db->exec('PRAGMA user_version=4');
+        $db->exec('COMMIT');
+    } catch (Throwable $t) { $db->exec('ROLLBACK'); throw $t; }
+}
+/* 27.12.2026: taahhüt edilen ve ödenmiş sermaye 100 milyon TL, Türkçelik Demir Endeksi (TCD). Yalnızca değiştirilmemiş kayıtlar güncellenir. */
+function guncelle_5(PDO $db): void {
+    $db->exec('BEGIN IMMEDIATE');
+    if ((int) $db->query('PRAGMA user_version')->fetchColumn() >= 5) { $db->exec('COMMIT'); return; }
+    try {
+        $s = $db->prepare('UPDATE settings SET v=? WHERE k=? AND v=?');
+        foreach ([['sir_odenmis', '60.000.000,00 TL', '100.000.000,00 TL'], ['sir_taahhut', '60.000.000,00 TL', '100.000.000,00 TL'], ['endeks_ad', 'Türkçelik İnşaat Demiri Endeksi', 'Türkçelik Demir Endeksi (TCD)']] as [$k, $eski, $yeni]) $s->execute([$yeni, $k, $eski]);
+        foreach (['Taahhüt edilen', 'Ödenmiş'] as $x) $db->prepare("UPDATE settings SET v=replace(v,?,?) WHERE k='hak_yasal'")->execute(["$x sermaye: 60.000.000,00 TL", "$x sermaye: 100.000.000,00 TL"]);
+        $db->prepare('UPDATE facts SET value=? WHERE value=? AND label=?')->execute(['100 milyon TL', '60 milyon TL', 'ödenmiş sermaye']);
+        $db->prepare('UPDATE views SET body=replace(body,?,?)')->execute(['60 milyon TL ödenmiş sermaye', '100 milyon TL ödenmiş sermaye']);
+        $db->prepare('UPDATE faqs SET title=?, body=replace(body,?,?) WHERE title=?')->execute(['TCD nedir, ne sıklıkla güncellenir?', 'Endeks, demirin baz gününe göre', 'Türkçelik Demir Endeksi (TCD), demirin baz gününe göre', 'Türkçelik Endeksi nedir, ne sıklıkla güncellenir?']);
+        if (!$db->query("SELECT 1 FROM links WHERE url='tcd'")->fetchColumn()) {
+            $db->exec("UPDATE links SET sort=sort+1 WHERE grup='fiyat' AND sort>1");
+            $db->exec("INSERT INTO links(grup,title,url,alt,sort,visible) VALUES('fiyat','TCD Nedir?','tcd','',2,1)");
+        }
+        $db->exec('PRAGMA user_version=5');
         $db->exec('COMMIT');
     } catch (Throwable $t) { $db->exec('ROLLBACK'); throw $t; }
 }

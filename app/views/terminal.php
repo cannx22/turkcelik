@@ -1,11 +1,19 @@
 <?php $b = board(); $open = $b['open']; $sec = get('bolge') ?: ($open ? setting('varsayilan_bolge') : 'ortalama'); ?>
 <div class="term">
 <div class="kap">
-  <div class="term-bas"><h1><?= $open ? 'Fiyat terminali' : 'Türkçelik Terminal' ?></h1><p><?= $b['date'] ? 'Son veri ' . tarih($b['date']) : 'Veri bekleniyor' ?><?= setting('son_guncelleme') ? ', kontrol ' . date('H:i', strtotime(setting('son_guncelleme'))) : '' ?></p></div>
+  <div class="term-bas"><h1><?= $open ? 'Fiyat terminali' : 'Türkçelik Terminal' ?></h1><p data-taze="zaman"><?= $b['date'] ? 'Son veri ' . tarih($b['date']) : 'Veri bekleniyor' ?><?= setting('son_guncelleme') ? ', kontrol ' . date('H:i', strtotime(setting('son_guncelleme'))) : '' ?></p></div>
+<?php if ($t = tcd()): ?>
+  <section class="tcd-serit" aria-label="Türkçelik Demir Endeksi"><div data-taze="tcd"><p><span>TCD</span><b><?= tl($t['v'], 2) ?></b><?= yuzde_i($t['p']) ?></p><dl><?php foreach ($t['don'] as $ad => $x): ?><div><dt><?= $ad ?></dt><dd><?= yuzde_i($x) ?></dd></div><?php endforeach ?><div><dt>1 yılın en yükseği</dt><dd><?= tl($t['yuk'], 2) ?></dd></div><div><dt>En düşüğü</dt><dd><?= tl($t['dus'], 2) ?></dd></div></dl></div>
+    <nav><a class="dgm" href="<?= url('ekran') ?>"><?= icon('ekran') ?>Misafir ekranı</a><a href="<?= url('tcd') ?>">TCD nedir?</a></nav></section>
+<?php endif ?>
+  <section class="panel hizli"><form id="q-form" autocomplete="off"><h2>Hızlı hesap</h2>
+      <div class="hizli-al"><label>Çap<select name="cap"><?php foreach (CUBUK as $c => $k): ?><option value="<?= $c ?>"<?= $c === 12 ? ' selected' : '' ?>>Ø<?= $c ?></option><?php endforeach ?></select></label><label>Ton<input name="ton" inputmode="decimal" value="26"></label><label>Adet (<?= tl(setting('boy')) ?> m)<input name="adet" inputmode="numeric"></label><label>Metre<input name="metre" inputmode="decimal"></label><label>Ton fiyatı (₺)<input name="fiyat" inputmode="decimal" placeholder="Siz yazın"></label><label>Fiyata KDV<select name="dahil"><option value="1">dahil</option><option value="0">hariç</option></select></label></div>
+      <p class="kucuk">Ton, adet ve metreden birini yazın, diğerleri dolar. Yazdığınız fiyat kaydedilmez. <a href="<?= url('hesaplama#metraj') ?>">Çok satırlı metraj</a></p></form>
+    <div class="hizli-son" aria-live="polite"><dl id="q-liste"></dl><button type="button" class="dgm cizgi kucuk-d" id="q-kopya">Hesabı kopyala</button></div></section>
   <form class="komut" id="komut" autocomplete="off"><label for="komut-g"><span class="gizli">Komut</span>&gt;</label><input id="komut-g" placeholder="ankara 16mm 25 ton" spellcheck="false" autocapitalize="off"><button>Hesapla</button></form>
   <p class="komut-ornek">Dene: <?php foreach (['iskenderun 12mm 26 ton', 'izmir 8mm 400 adet', 'karabük 20mm 1500 metre'] as $k): ?><button type="button" data-komut="<?= $k ?>"><?= $k ?></button><?php endforeach ?></p>
   <output id="komut-sonuc" class="komut-sonuc" aria-live="polite" hidden></output>
-  <dl class="kartlar"><?php foreach ($b['avg'] as $k => $a): $i = $b['items'][$k]; ?>
+  <dl class="kartlar" data-taze="kartlar"><?php foreach ($b['avg'] as $k => $a): $i = $b['items'][$k]; ?>
     <div><dt><?= e($i['short']) ?><?= $open && $i['kdv'] ? '<small>KDV ' . e($i['kdv']) . '</small>' : '' ?></dt><dd><b><?= $a['v'] === null ? tl($a['e'], 2) : tl($a['v'], $i['grp'] === 'doviz' ? 2 : 0) ?><small><?= $a['v'] === null ? '' : ($i['unit'] === 'TL' ? '₺' : e($i['unit'])) ?></small></b><?php require __DIR__ . '/_yon.php' ?></dd><svg class="kiv" data-s="<?= e(implode(',', $a['s'])) ?>" viewBox="0 0 90 26" aria-hidden="true"></svg></div><?php endforeach ?></dl>
 
   <section class="panel">

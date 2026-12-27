@@ -2,7 +2,7 @@
 $cols = array_values(array_filter($cols, fn($k) => isset($b['items'][$k]))); ?>
 <div class="tablo-kap"><table class="fiyat sirali">
 <thead><tr><th scope="col">Bölge</th><?php foreach ($cols as $k): ?><th scope="col" class="s"><?= e($b['items'][$k]['short']) ?></th><?php endforeach ?><th scope="col" class="s trend">30 gün</th><th scope="col"><span class="gizli">İşlem</span></th></tr></thead>
-<tbody>
+<tbody data-taze="t-<?= e($cols[0] ?? '') ?>">
 <?php foreach ($b['regions'] as $r): if (!array_intersect($cols, array_keys($r['p'])) && !in_array('d12', $cols, true)) continue; ?>
 <tr data-bolge="<?= e($r['slug']) ?>"><th scope="row"><a href="<?= url('demir-fiyatlari/' . $r['slug']) ?>"><?= e($r['name']) ?></a><?php if ($r['note']): ?><small><?= e($r['note']) ?></small><?php endif ?></th>
 <?php if (!$r['p']): ?><td class="sor" colspan="<?= count($cols) ?>"><?= $b['open'] ? 'Güncel fiyat satış ekibinde' : 'Doğrudan depodan fiyat' ?></td><td class="trend"></td>

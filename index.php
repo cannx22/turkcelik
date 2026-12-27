@@ -21,6 +21,10 @@ switch (true) {
         view('home', ['title' => setting('seo_baslik'), 'nav' => '']); break;
     case $path === '/terminal':
         view('terminal', ['title' => prices_public() ? 'Demir fiyat terminali' : 'Türkçelik Terminal', 'desc' => prices_public() ? 'Bölgelere göre güncel inşaat demiri fiyatları, fiyat geçmişi, hammadde ve döviz.' : 'Türkiye inşaat demiri endeksi, bölgesel piyasa hareketleri, hammadde ve döviz.', 'nav' => 'fiyat']); break;
+    case $path === '/tcd':
+        view('tcd', ['title' => ay('endeks_ad'), 'desc' => 'Türkiye inşaat demiri piyasasını ulusal ölçekte ölçen Türkçelik Demir Endeksi: güncel değer, geçmiş ve hesaplama yöntemi.', 'nav' => 'fiyat', 't' => tcd()]); break;
+    case $path === '/ekran':
+        header('X-Robots-Tag: noindex'); view('ekran', ['t' => tcd(), 'b' => board()], ''); break;
     case $path === '/hesaplama':
         view('hesaplama', ['title' => 'Demir ağırlık, tonaj, KDV ve tevkifat hesaplama', 'desc' => 'Ø8–Ø32 çubuk adedinden toplam kilogram; adet, metre ve tonaj dönüşümü; KDV ve tevkifat hesabı; çelik hasır ağırlığı.', 'nav' => 'fiyat']); break;
     case $path === '/rehber':
@@ -76,7 +80,7 @@ switch (true) {
         $r = $bolge && $bolge !== 'ortalama' ? row('SELECT * FROM regions WHERE slug=? AND visible=1', [$bolge]) : null;
         if (!$it || ($bolge && $bolge !== 'ortalama' && !$r)) json_out(['hata' => 'Kayıt yok'], 404);
         $gun = max(1, min(6000, (int) get('gun') ?: 90));
-        $s = series($r, $it, date('Y-m-d', strtotime("-$gun days"))); $endeks = !prices_public() && $it['grp'] !== 'doviz';
+        $s = series($r, $it, date('Y-m-d', strtotime("-$gun days"))); $endeks = (!prices_public() || get('endeks') === '1') && $it['grp'] !== 'doviz';
         if ($endeks && $s) { $b = baz_deger($r, $it) ?: reset($s); $s = array_map(fn($v) => round($v / $b * 100, 2), $s); }
         json_out(['endeks' => $endeks, 'birim' => $endeks ? 'puan' : $it['unit'], 'd' => array_keys($s), 'v' => array_values($s)]);
     case $path === '/api/yenile' && $isPost:
@@ -92,7 +96,7 @@ switch (true) {
         header('Content-Type: text/plain'); echo "User-agent: *\nDisallow: " . url('/yonetim') . "\nDisallow: " . url('/wa') . "\nSitemap: " . origin() . url('/sitemap.xml') . "\n"; break;
     case $path === '/sitemap.xml':
         header('Content-Type: application/xml; charset=utf-8');
-        $u = ['/', '/terminal', '/hesaplama', '/rehber', '/urunler', '/hakkimizda', '/perspektif', '/sirket-bilgileri', '/banka-hesaplari', '/insan-kaynaklari', '/cozum-ortaklari', '/galeri', '/teklif-iste', '/iletisim'];
+        $u = ['/', '/terminal', '/tcd', '/hesaplama', '/rehber', '/urunler', '/hakkimizda', '/perspektif', '/sirket-bilgileri', '/banka-hesaplari', '/insan-kaynaklari', '/cozum-ortaklari', '/galeri', '/teklif-iste', '/iletisim'];
         foreach (rows('SELECT slug FROM regions WHERE visible=1') as $r) $u[] = '/demir-fiyatlari/' . $r['slug'];
         foreach (rows('SELECT slug FROM products WHERE visible=1') as $r) $u[] = '/urunler/' . $r['slug'];
         foreach (rows('SELECT slug FROM posts WHERE visible=1 AND date<=?', [date('Y-m-d')]) as $r) $u[] = '/bulten/' . $r['slug'];

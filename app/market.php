@@ -39,6 +39,7 @@ function board(bool $admin = false): array {
     $mask = !$admin && !prices_public();
     $fix = function (?array $l, array $it, ?array $r = null) use ($mask) {
         if ($l && $mask && $it['grp'] !== 'doviz') { $b = baz_deger($r, $it) ?: ($l['s'][0] ?: 1); $l['s'] = array_map(fn($x) => round($x / $b * 100, 2), $l['s']); $l['v'] = null; $l['e'] = end($l['s']); }
+        elseif ($l && $it['grp'] !== 'doviz' && ($b = baz_deger($r, $it))) $l['e'] = round($l['v'] / $b * 100, 2);
         return $l;
     };
     $b = ['regions' => [], 'avg' => [], 'items' => []];
@@ -106,8 +107,11 @@ function fetch_prices(string $from): array {
                 }
             }
         }
-        /* Türkiye ortalaması = o gün fiyatı olan kaynak bölgelerinin ortalaması */
-        q("INSERT INTO raw(source,item_id,date,value) SELECT 0,item_id,date,AVG(value) FROM raw WHERE source>0 AND date>=? GROUP BY item_id,date
+        /* Türkiye ortalaması: bölgelerin eşit ağırlıklı ortalaması. O gün verisi gelmeyen bölge, en çok 7 gün önceki son fiyatıyla sayılır;
+           böylece ortalama yalnızca eksik veri yüzünden oynamaz. */
+        q("INSERT INTO raw(source,item_id,date,value)
+           SELECT 0, item_id, date, AVG(v) FROM (SELECT g.item_id, g.date, (SELECT r.value FROM raw r WHERE r.item_id=g.item_id AND r.source=s.source AND r.date<=g.date AND r.date>=date(g.date,'-7 days') ORDER BY r.date DESC LIMIT 1) v
+             FROM (SELECT DISTINCT item_id,date FROM raw WHERE source>0 AND date>=?) g JOIN (SELECT DISTINCT item_id,source FROM raw WHERE source>0) s ON s.item_id=g.item_id) WHERE v IS NOT NULL GROUP BY item_id,date
            ON CONFLICT(item_id,source,date) DO UPDATE SET value=excluded.value", [$from]);
         db()->commit();
     } catch (Throwable $t) { db()->rollBack(); throw $t; }
