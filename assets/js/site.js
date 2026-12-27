@@ -166,35 +166,6 @@ if (tf) {
 }
 
 
-/* ---- Çubuk istifi ----
-   Girilen adet kadar çubuğun kesiti, çapa orantılı. Yeni çubuk kor halinde gelir, çeliğe soğur. */
-function istifKur(cv, not) {
-  const cx = cv.getContext('2d'), AZ = 700, sakin = matchMedia('(prefers-reduced-motion:reduce)').matches; let W, H, dpr, yer = [], boy = 0, bas = [], cap = 0, raf = 0, kalip = {};
-  /* Kesit kalıbı: testere izli yüz, koyu kabuk, iki nervür */
-  const cizKalip = (d, sicak, v) => { const k = document.createElement('canvas'), s = Math.ceil(d * 1.16 * dpr); k.width = k.height = s; const c = k.getContext('2d'), r = d * dpr / 2; c.translate(s / 2, s / 2); c.rotate(v * 1.05 + .3);
-    c.fillStyle = sicak ? '#b3280f' : '#363e44'; [0, Math.PI].forEach(a => { c.save(); c.rotate(a); c.beginPath(); c.moveTo(r * .9, -r * .2); c.lineTo(r * 1.1, -r * .1); c.lineTo(r * 1.1, r * .1); c.lineTo(r * .9, r * .2); c.fill(); c.restore(); });
-    c.beginPath(); c.arc(0, 0, r * .985, 0, 7); c.fill(); c.rotate(-(v * 1.05 + .3));
-    const g = c.createLinearGradient(-r * .7, -r * .8, r * .6, r * .8); (sicak ? [[0, '#ffe2a0'], [.4, '#ff9d3f'], [1, '#e2431b']] : [[0, '#eef1f2'], [.45, '#b9c2c7'], [1, '#7f8a91']]).forEach(x => g.addColorStop(...x));
-    c.beginPath(); c.arc(0, 0, r * .9, 0, 7); c.fillStyle = g; c.fill(); c.save(); c.clip(); c.rotate(.5 + v * .7);
-    if (r > 7) { c.lineWidth = Math.max(.5, r * .012); for (let y = -r; y < r; y += Math.max(2, r * .075)) { c.strokeStyle = (Math.round(y * 7) & 1) ? '#ffffff2e' : '#1d252a1f'; c.beginPath(); c.arc(0, y - r * 3, r * 3, .9, 2.25); c.stroke(); } } c.restore();
-    const gl = c.createRadialGradient(-r * .22, -r * .28, r * .35, 0, 0, r * .92); gl.addColorStop(0, '#14191d00'); gl.addColorStop(1, sicak ? '#7a140a80' : '#14191d73'); c.fillStyle = gl; c.beginPath(); c.arc(0, 0, r * .9, 0, 7); c.fill();
-    c.lineWidth = Math.max(.6, r * .03); c.strokeStyle = sicak ? '#fff0c888' : '#ffffffa6'; c.beginPath(); c.arc(0, 0, r * .87, Math.PI * .95, Math.PI * 1.6); c.stroke(); return k; };
-  const olcu = () => { const b = cv.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1); W = b.width; H = b.height; cv.width = W * dpr; cv.height = H * dpr; };
-  const diz = (mm, adet) => { const N = Math.min(adet, AZ); if (!N || W < 80 || H < 80) return { d: 0, p: [] }; let en = null; const tavan = H * .0125;
-    for (let t = 1; t <= N; t++) { const sat = []; let kal = N, g = t; while (kal > 0 && g > 0) { const x = Math.min(g, kal); sat.push(x); kal -= x; g--; } if (kal > 0) continue; const d = Math.min((W - 24) / (t + .1), (H - 26) / (1 + (sat.length - 1) * .866 + .06), mm * tavan); if (!en || d > en.d * 1.001 || (d >= en.d * .999 && Math.abs(t / sat.length - 1.7) < Math.abs(en.t / en.sat.length - 1.7))) en = { d, t, sat }; }
-    const { d, t, sat } = en, x0 = (W - t * d) / 2 + d / 2, p = []; sat.forEach((n, r) => { const kay = Math.floor((t - r - n) / 2); for (let i = 0; i < n; i++) p.push([x0 + r * d / 2 + (i + kay) * d, H - 14 - d / 2 - r * d * .866]); }); return { d, p }; };
-  const kare = t => { raf = 0; cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H); let canli = false;
-    if (yer.length) { const xs = yer.map(p => p[0]), a = Math.min(...xs) - boy / 2, b = Math.max(...xs) + boy / 2, kor = bas.reduce((s, x) => s + (t < x ? 0 : Math.max(0, 1 - (t - x) / 1700)), 0) / yer.length; cx.save(); cx.translate((a + b) / 2, H - 13); cx.scale((b - a) / 2 + 40, 15 + kor * 26); const g = cx.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(${150 + kor * 105 | 0},${165 - kor * 45 | 0},${175 - kor * 125 | 0},${.3 + kor * .35})`); g.addColorStop(1, 'rgba(120,130,140,0)'); cx.fillStyle = g; cx.beginPath(); cx.arc(0, 0, 1, 0, 7); cx.fill(); cx.restore(); }
-    const cizi = boy * 1.16; yer.forEach(([x, y], i) => { const yas = t - bas[i]; if (yas < 0) { canli = true; return; } const dus = Math.min(1, yas / 420), e = 1 - (1 - dus) ** 3, yy = y - (1 - e) * 60, isi = Math.max(0, 1 - yas / 1700); if (isi > 0) canli = true;
-      cx.globalAlpha = Math.min(1, yas / 120); cx.drawImage(kalip['s' + i % 4], x - cizi / 2, yy - cizi / 2, cizi, cizi); if (isi > 0) { cx.globalAlpha = isi ** .8 * Math.min(1, yas / 120); cx.drawImage(kalip['k' + i % 4], x - cizi / 2, yy - cizi / 2, cizi, cizi); } cx.globalAlpha = 1; });
-    if (canli) raf = requestAnimationFrame(kare); };
-  const ayarla = (mm, adet) => { const eski = cap === mm ? yer.length : 0, { d, p } = diz(mm, adet), simdi = performance.now(); if (d !== boy || !kalip.s0) { kalip = {}; if (d) for (let v = 0; v < 4; v++) { kalip['s' + v] = cizKalip(d, false, v); kalip['k' + v] = cizKalip(d, true, v); } }
-    const yeni = p.length - eski, ara = yeni > 0 ? Math.min(45, 700 / yeni) : 0; bas = p.map((_, i) => sakin ? -1e5 : i < eski ? (bas[i] ?? -1e5) : simdi + (i - eski) * ara); boy = d; yer = p; cap = mm; cv.dataset.cubuk = p.length;
-    not.hidden = adet <= AZ; not.textContent = `Görselde ilk ${n(AZ)} çubuk var`; if (!raf) raf = requestAnimationFrame(kare); };
-  olcu(); let son = [16, 0]; new ResizeObserver(() => { const e = W + 'x' + H; olcu(); if (e !== W + 'x' + H) { kalip = {}; const b = bas; ayarla(...son); bas = yer.map((_, i) => b[i] ?? -1e5); } else { cv.width = cv.width; if (!raf) raf = requestAnimationFrame(kare); } }).observe(cv);
-  return (mm, adet) => { son = [mm, adet]; ayarla(mm, adet); };
-}
-
 /* ---- Ana sayfa ağırlık hesabı ---- */
 const ol = $('#olcer');
 if (ol) {

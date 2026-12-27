@@ -1,6 +1,6 @@
 <?php
 /* Veritabanı güncellemeleri. Panelden değiştirilmiş içeriklerin üzerine yazmaz. */
-function guncelle(PDO $db): void { guncelle_1($db); guncelle_2($db); guncelle_3($db); guncelle_4($db); guncelle_5($db); }
+function guncelle(PDO $db): void { guncelle_1($db); guncelle_2($db); guncelle_3($db); guncelle_4($db); guncelle_5($db); guncelle_6($db); guncelle_7($db); guncelle_8($db); }
 function guncelle_1(PDO $db): void {
     if ((int) $db->query('PRAGMA user_version')->fetchColumn() >= 1) return;
     $db->exec('BEGIN IMMEDIATE');
@@ -139,6 +139,50 @@ function guncelle_5(PDO $db): void {
             $db->exec("INSERT INTO links(grup,title,url,alt,sort,visible) VALUES('fiyat','TCD Nedir?','tcd','',2,1)");
         }
         $db->exec('PRAGMA user_version=5');
+        $db->exec('COMMIT');
+    } catch (Throwable $t) { $db->exec('ROLLBACK'); throw $t; }
+}
+/* 27.12.2026: Kayseri merkez binasının yeni dış fotoğrafı. Eski dış çekimler silinmez, galeride gizlenir. */
+function guncelle_6(PDO $db): void {
+    if ((int) $db->query('PRAGMA user_version')->fetchColumn() >= 6) return;
+    /* Coolify'da uploads kalıcı alandadır; yeni görsel imajdaki ilk kopyadan alınır */
+    $yeni = 'firma-merkez.jpg'; $yer = ROOT . '/uploads/' . $yeni; $kaynak = '/opt/ilk-uploads/' . $yeni;
+    if (!is_file($yer) && @is_file($kaynak)) @copy($kaynak, $yer);
+    if (!is_file($yer)) return; // görsel gelmeden bağlantılar değişmez, sonraki açılışta yeniden denenir
+    $db->exec('BEGIN IMMEDIATE');
+    if ((int) $db->query('PRAGMA user_version')->fetchColumn() >= 6) { $db->exec('COMMIT'); return; }
+    try {
+        $db->exec("UPDATE settings SET v='$yeni' WHERE v='kayseri-merkez.jpg'");
+        foreach (['branches', 'gallery', 'views', 'areas'] as $t) $db->exec("UPDATE $t SET image='$yeni' WHERE image='kayseri-merkez.jpg'");
+        $db->exec("UPDATE gallery SET visible=0 WHERE image IN ('depo-dis-1.jpg','depo-dis-2.jpg')");
+        $db->exec('PRAGMA user_version=6');
+        $db->exec('COMMIT');
+    } catch (Throwable $t) { $db->exec('ROLLBACK'); throw $t; }
+}
+/* Müşteri kararı: Kayseri, Bilecik kaynağının (13) endeksini kullanır; Bilecik sitede gizlenir. Panelden kaynağa bağlanmış Kayseri'ye dokunulmaz. */
+function guncelle_7(PDO $db): void {
+    if ((int) $db->query('PRAGMA user_version')->fetchColumn() !== 6) return;
+    $db->exec('BEGIN IMMEDIATE');
+    if ((int) $db->query('PRAGMA user_version')->fetchColumn() !== 6) { $db->exec('COMMIT'); return; }
+    try {
+        $db->exec("UPDATE regions SET mode='oto', source_id=13 WHERE slug='kayseri' AND mode='manuel'");
+        $db->exec("UPDATE regions SET visible=0 WHERE slug='bilecik'");
+        $db->exec("UPDATE settings SET v='kayseri' WHERE k='varsayilan_bolge' AND v='bilecik'");
+        $db->exec('PRAGMA user_version=7');
+        $db->exec('COMMIT');
+    } catch (Throwable $t) { $db->exec('ROLLBACK'); throw $t; }
+}
+/* Müşteri kararı: Payas sitede hiç görünmez (bölge, şube, galeri). Kayıtlar silinmez, panelden açılabilir. */
+function guncelle_8(PDO $db): void {
+    if ((int) $db->query('PRAGMA user_version')->fetchColumn() !== 7) return;
+    $db->exec('BEGIN IMMEDIATE');
+    if ((int) $db->query('PRAGMA user_version')->fetchColumn() !== 7) { $db->exec('COMMIT'); return; }
+    try {
+        $db->exec("UPDATE regions SET visible=0 WHERE slug='payas'");
+        $db->exec("UPDATE branches SET visible=0 WHERE name LIKE '%Payas%' OR address LIKE '%Payas%'");
+        $db->exec("UPDATE gallery SET visible=0 WHERE image='payas-depo.jpg' OR caption LIKE '%Payas%'");
+        $db->exec("UPDATE settings SET v='iskenderun' WHERE k='varsayilan_bolge' AND v='payas'");
+        $db->exec('PRAGMA user_version=8');
         $db->exec('COMMIT');
     } catch (Throwable $t) { $db->exec('ROLLBACK'); throw $t; }
 }

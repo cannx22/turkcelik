@@ -18,7 +18,7 @@ if (isset($eski[$path])) redirect($eski[$path], 301);
 
 switch (true) {
     case $path === '/':
-        view('home', ['title' => setting('seo_baslik'), 'nav' => '']); break;
+        view('home', ['title' => setting('seo_baslik'), 'nav' => '', 'betik' => 'js/istif.js']); break;
     case $path === '/terminal':
         view('terminal', ['title' => prices_public() ? 'Demir fiyat terminali' : 'Türkçelik Terminal', 'desc' => prices_public() ? 'Bölgelere göre güncel inşaat demiri fiyatları, fiyat geçmişi, hammadde ve döviz.' : 'Türkiye inşaat demiri endeksi, bölgesel piyasa hareketleri, hammadde ve döviz.', 'nav' => 'fiyat']); break;
     case $path === '/tcd':

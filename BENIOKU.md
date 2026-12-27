@@ -31,3 +31,7 @@ Boş veritabanıyla sıfırdan kurulum: `php kur.php` (1 yıllık bölgesel, 201
 - `/tcd`: Türkçelik Demir Endeksi (TCD) tanıtımı ve hesaplama yöntemi. Metin panelde Ana sayfa araçları > TCD sayfası ve misafir ekranı bölümündedir.
 - `/ekran`: televizyon ve projeksiyon için tam ekran TCD. F tuşu tam ekran, ok tuşları bölüm değiştirir. Karşılama yazısı ekranın kendi düğmelerinden girilir ve yalnızca o cihazda saklanır.
 - Terminal ve misafir ekranı açık kaldıkça veriyi 5 dakikada bir kendileri tazeler.
+
+## Çubuk istifi
+- Ana sayfadaki istif `assets/js/istif.js` içinde WebGL2 ile çizilir, hazır görsel değildir; adet ve çapa göre anında dizilir (görselde en çok 700 çubuk). WebGL2 olmayan cihazda kesit görünümü açılır.
+- Açma/kapama, başlık, ilk çap ve adet: Ana sayfa araçları.

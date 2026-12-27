@@ -49,5 +49,6 @@ $path_now = strtok($_SERVER['REQUEST_URI'] ?? '/', '?');
   <div class="kap alt-son"><span>© <?= date('Y') ?> <?= e(setting('firma')) ?></span><?php foreach (rows('SELECT title,slug FROM pages WHERE visible=1 AND footer=1 ORDER BY id') as $s): ?><a href="<?= url('sayfa/' . $s['slug']) ?>"><?= e($s['title']) ?></a><?php endforeach ?><?php if (setting('sayac_goster') === '1'): ?><span>Ziyaret sayacı <b data-sayac><?= tl(sayac()) ?></b> (<?= tl(setting('sayac_taban')) ?>’den başlatıldı)</span><?php endif ?><span class="kaynak"><?= e(setting('kaynak_notu')) ?></span></div>
 </footer>
 <script type="application/json" id="veri"><?= json_encode(['pano' => $b, 'kgm' => KG_M, 'cubuk' => CUBUK, 'kdv' => (float) setting('kdv'), 'tevkifat' => (int) setting('tevkifat'), 'sinir' => (float) setting('tevkifat_sinir'), 'tir' => (float) setting('tir_ton'), 'boy' => (float) setting('boy'), 'bolge' => setting('varsayilan_bolge'), 'tirGor' => max(1, min(8, (int) ay('tir_azami'))), 'kart' => [ay('kart_baslik'), ay('kart_not'), ay('kart_kaynak')]], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?></script>
-<script src="<?= asset('js/site.js') ?>" defer></script>
+<?php if (!empty($betik)): ?><script src="<?= asset($betik) ?>" defer></script>
+<?php endif ?><script src="<?= asset('js/site.js') ?>" defer></script>
 </body></html>
