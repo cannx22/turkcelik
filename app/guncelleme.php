@@ -1,6 +1,6 @@
 <?php
 /* Veritabanı güncellemeleri. Panelden değiştirilmiş içeriklerin üzerine yazmaz. */
-function guncelle(PDO $db): void { guncelle_1($db); guncelle_2($db); guncelle_3($db); guncelle_4($db); guncelle_5($db); guncelle_6($db); guncelle_7($db); guncelle_8($db); }
+function guncelle(PDO $db): void { guncelle_1($db); guncelle_2($db); guncelle_3($db); guncelle_4($db); guncelle_5($db); guncelle_6($db); guncelle_7($db); guncelle_8($db); guncelle_9($db); }
 function guncelle_1(PDO $db): void {
     if ((int) $db->query('PRAGMA user_version')->fetchColumn() >= 1) return;
     $db->exec('BEGIN IMMEDIATE');
@@ -183,6 +183,26 @@ function guncelle_8(PDO $db): void {
         $db->exec("UPDATE gallery SET visible=0 WHERE image='payas-depo.jpg' OR caption LIKE '%Payas%'");
         $db->exec("UPDATE settings SET v='iskenderun' WHERE k='varsayilan_bolge' AND v='payas'");
         $db->exec('PRAGMA user_version=8');
+        $db->exec('COMMIT');
+    } catch (Throwable $t) { $db->exec('ROLLBACK'); throw $t; }
+}
+/* Galeri yenilemesi: firmanın yeni depo fotoğrafları öne gelir, karanlık eski iç çekimler gizlenir (silinmez). */
+function guncelle_9(PDO $db): void {
+    if ((int) $db->query('PRAGMA user_version')->fetchColumn() !== 8) return;
+    $yeni = ['depo-genel.jpg' => 'Kapalı depo ve vinçli yükleme alanı', 'depo-sevkiyat.jpg' => 'Depoda yükleme ve sevkiyat', 'depo-kangal.jpg' => 'Kangal demir stoğu', 'depo-yukleme.jpg' => 'Nervürlü demir ve tır yükleme'];
+    foreach ($yeni as $f => $_) {
+        $yer = ROOT . '/uploads/' . $f; $kaynak = '/opt/ilk-uploads/' . $f;
+        if (!is_file($yer) && @is_file($kaynak)) @copy($kaynak, $yer);
+        if (!is_file($yer)) return; // görsel gelmeden kayıt açılmaz, sonraki açılışta yeniden denenir
+    }
+    $db->exec('BEGIN IMMEDIATE');
+    if ((int) $db->query('PRAGMA user_version')->fetchColumn() !== 8) { $db->exec('COMMIT'); return; }
+    try {
+        $db->exec('UPDATE gallery SET sort=sort+4');
+        $db->exec("UPDATE gallery SET visible=0 WHERE image IN ('depo-ic.jpg','kantar-1.jpg','kantar-2.jpg')");
+        $s = $db->prepare('INSERT INTO gallery(image,caption,sort,visible) VALUES(?,?,?,1)'); $n = 0;
+        foreach ($yeni as $f => $ad) $s->execute([$f, $ad, ++$n]);
+        $db->exec('PRAGMA user_version=9');
         $db->exec('COMMIT');
     } catch (Throwable $t) { $db->exec('ROLLBACK'); throw $t; }
 }

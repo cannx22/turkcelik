@@ -31,8 +31,14 @@ document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; cons
 const kmS = $('.kur-menu [aria-current]'); if (kmS) kmS.parentNode.scrollLeft = kmS.offsetLeft - kmS.parentNode.offsetLeft - 40;
 $$('[data-kopya]').forEach(b => b.addEventListener('click', async () => { const s = $('span', b); try { await navigator.clipboard.writeText(b.dataset.kopya); s.textContent = 'Kopyalandı'; } catch { s.textContent = 'Kopyalanamadı'; } setTimeout(() => s.textContent = 'Kopyala', 1800); }));
 const dlg = $('.buyut');
-$$('[data-buyut]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); $('img', dlg).src = a.href; $('img', dlg).alt = $('p', dlg).textContent = $('span', a).textContent; dlg.showModal(); }));
-dlg?.addEventListener('click', e => { if (e.target === dlg || e.target.closest('button')) dlg.close(); });
+if (dlg) { const fl = $$('[data-buyut]'), bi = $('img', dlg); let no = 0, bx = null;
+  const goster = i => { no = (i + fl.length) % fl.length; const a = fl[no], ad = $('span', a).textContent; bi.src = a.href; bi.alt = ad; $('p', dlg).textContent = ad; $('small', dlg).textContent = fl.length > 1 ? `${no + 1} / ${fl.length}` : ''; };
+  fl.forEach((a, i) => a.addEventListener('click', e => { e.preventDefault(); goster(i); dlg.showModal(); }));
+  dlg.addEventListener('click', e => { const g = e.target.closest('[data-git]'); if (g) goster(no + +g.dataset.git); else if (e.target === dlg || e.target.closest('.kapat')) dlg.close(); });
+  dlg.addEventListener('keydown', e => { const y = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (y) { e.preventDefault(); goster(no + y); } });
+  dlg.addEventListener('touchstart', e => { bx = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
+  dlg.addEventListener('touchend', e => { if (bx === null) return; const f = e.changedTouches[0].clientX - bx; bx = null; if (Math.abs(f) > 50) goster(no + (f < 0 ? 1 : -1)); });
+  dlg.addEventListener('close', () => fl[no].focus()); }
 $$('[data-harita]').forEach(b => b.addEventListener('click', () => { const f = el('iframe'); f.src = b.dataset.harita; f.title = 'Harita'; b.closest('article').append(f); b.remove(); }));
 
 /* Mini çizgiler */
