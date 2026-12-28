@@ -6,10 +6,16 @@
   <section class="tcd-serit" aria-label="Türkçelik Demir Endeksi"><div data-taze="tcd"><p><span>TCD</span><b><?= tl($t['v'], 2) ?></b><?= yuzde_i($t['p']) ?></p><dl><?php foreach ($t['don'] as $ad => $x): ?><div><dt><?= $ad ?></dt><dd><?= yuzde_i($x) ?></dd></div><?php endforeach ?><div><dt>1 yılın en yükseği</dt><dd><?= tl($t['yuk'], 2) ?></dd></div><div><dt>En düşüğü</dt><dd><?= tl($t['dus'], 2) ?></dd></div></dl></div>
     <nav><a class="dgm" href="<?= url('ekran') ?>"><?= icon('ekran') ?>Misafir ekranı</a><a href="<?= url('tcd') ?>">TCD nedir?</a></nav></section>
 <?php endif ?>
-  <section class="panel hizli"><form id="q-form" autocomplete="off"><h2>Hızlı hesap</h2>
+<?php $gA = ay('b_term_arac') === '1' ?>
+  <section class="panel term-arac" aria-label="Hesaplama araçları">
+<?php if ($gA): ?>  <div class="sekmeler" role="tablist" aria-label="Hesaplama araçları"><?php foreach (['hizli' => 'Hızlı hesap'] + HESAP_ARAC as $k => $t): ?><button type="button" role="tab" id="s-<?= $k ?>" aria-controls="<?= $k ?>" aria-selected="<?= $k === 'hizli' ? 'true' : 'false' ?>"<?= $k === 'hizli' ? '' : ' tabindex="-1"' ?>><?= $t ?></button><?php endforeach ?></div>
+<?php endif ?>
+  <div class="hizli" id="hizli"<?= $gA ? ' role="tabpanel" aria-labelledby="s-hizli"' : '' ?>><form id="q-form" autocomplete="off"><h2>Hızlı hesap</h2>
       <div class="hizli-al"><label>Çap<select name="cap"><?php foreach (CUBUK as $c => $k): ?><option value="<?= $c ?>"<?= $c === 12 ? ' selected' : '' ?>>Ø<?= $c ?></option><?php endforeach ?></select></label><label>Ton<input name="ton" inputmode="decimal" value="26"></label><label>Adet (<?= tl(setting('boy')) ?> m)<input name="adet" inputmode="numeric"></label><label>Metre<input name="metre" inputmode="decimal"></label><label>Ton fiyatı (₺)<input name="fiyat" inputmode="decimal" placeholder="Siz yazın"></label><label>Fiyata KDV<select name="dahil"><option value="1">dahil</option><option value="0">hariç</option></select></label></div>
-      <p class="kucuk">Ton, adet ve metreden birini yazın, diğerleri dolar. Yazdığınız fiyat kaydedilmez. <a href="<?= url('hesaplama#metraj') ?>">Çok satırlı metraj</a></p></form>
-    <div class="hizli-son" aria-live="polite"><dl id="q-liste"></dl><button type="button" class="dgm cizgi kucuk-d" id="q-kopya">Hesabı kopyala</button></div></section>
+      <p class="kucuk">Ton, adet ve metreden birini yazın, diğerleri dolar. Yazdığınız fiyat kaydedilmez. <a href="<?= $gA ? '#metraj' : url('hesaplama#metraj') ?>">Çok satırlı metraj</a></p></form>
+    <div class="hizli-son" aria-live="polite"><dl id="q-liste"></dl><button type="button" class="dgm cizgi kucuk-d" id="q-kopya">Hesabı kopyala</button></div></div>
+<?php if ($gA) { $seciliArac = 'hizli'; require __DIR__ . '/_hesaplar.php'; } ?>
+  </section>
   <form class="komut" id="komut" autocomplete="off"><label for="komut-g"><span class="gizli">Komut</span>&gt;</label><input id="komut-g" placeholder="ankara 16mm 25 ton" spellcheck="false" autocapitalize="off"><button>Hesapla</button></form>
   <p class="komut-ornek">Dene: <?php foreach (['iskenderun 12mm 26 ton', 'izmir 8mm 400 adet', 'karabük 20mm 1500 metre'] as $k): ?><button type="button" data-komut="<?= $k ?>"><?= $k ?></button><?php endforeach ?></p>
   <output id="komut-sonuc" class="komut-sonuc" aria-live="polite" hidden></output>

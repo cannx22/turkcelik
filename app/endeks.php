@@ -30,9 +30,9 @@ function nabiz(array $b): array {
     $yay = !$n ? '' : ($dus === $n ? "$n bölgenin tamamı geriledi." : ($art === $n ? "$n bölgenin tamamı yükseldi." : "$n bölgenin {$art} tanesi yükseldi, {$dus} tanesi geriledi."));
     return ['genel' => egilim($d), 'yon' => yon_sinif($d !== null && abs($d) < .5 ? 0.0 : $d), 'satir' => $satir, 'yayilim' => $yay];
 }
-/* Fiyatın yerini tutan kilitli düğme */
+/* Fiyatın yerini tutan düğme */
 function kilit(string $bolge, string $src): string {
-    return '<a class="kilit" href="' . e(wa($bolge === '' ? 'Merhaba, bugünkü demir fiyatını öğrenmek istiyorum.' : "Merhaba, $bolge için bugünkü demir fiyatını öğrenmek istiyorum.", $src)) . '" target="_blank" rel="noopener"><i aria-hidden="true">••.•••&nbsp;₺</i><span>Fiyatı öğren' . ($bolge === '' ? '' : '<span class="gizli">: ' . e($bolge) . '</span>') . '</span></a>';
+    return '<a class="kilit" href="' . e(wa($bolge === '' ? 'Merhaba, bugünkü demir fiyatını öğrenmek istiyorum.' : "Merhaba, $bolge için bugünkü demir fiyatını öğrenmek istiyorum.", $src)) . '" target="_blank" rel="noopener"><span>Fiyatı öğren' . ($bolge === '' ? '' : '<span class="gizli">: ' . e($bolge) . '</span>') . '</span></a>';
 }
 /* Türkçelik Demir Endeksi (TCD): Ø12–Ø32 Türkiye ortalamasının baz gününe oranı. Dönem değişimleri grafikteki ile aynı kuralla hesaplanır. */
 function tcd(): ?array {

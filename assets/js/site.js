@@ -231,7 +231,7 @@ if (tg) {
 /* ---- Hesaplama araçları ---- */
 const sek = $$('.sekmeler [role=tab]');
 if (sek.length) {
-  const ac = (id, yaz = true) => { sek.forEach(b => { const s = b.getAttribute('aria-controls') === id; b.setAttribute('aria-selected', s); b.tabIndex = s ? 0 : -1; $('#' + b.getAttribute('aria-controls')).hidden = !s; }); if (yaz) history.replaceState(null, '', '#' + id); };
+  const ac = (id, yaz = true) => { sek.forEach(b => { const s = b.getAttribute('aria-controls') === id; b.setAttribute('aria-selected', s); b.tabIndex = s ? 0 : -1; $('#' + b.getAttribute('aria-controls')).hidden = !s; if (s) { const l = b.parentElement; l.scrollLeft = b.offsetLeft - l.offsetLeft - (l.clientWidth - b.offsetWidth) / 2; } }); if (yaz) history.replaceState(null, '', '#' + id); };
   sek.forEach((b, i) => { b.addEventListener('click', () => ac(b.getAttribute('aria-controls'))); b.addEventListener('keydown', e => { const k = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (k) { const h = sek[(i + k + sek.length) % sek.length]; h.focus(); h.click(); } }); });
   const hashAc = () => { const h = location.hash.slice(1); if (sek.some(b => b.getAttribute('aria-controls') === h)) ac(h, false); }; hashAc(); addEventListener('hashchange', hashAc);
 
@@ -244,6 +244,9 @@ if (sek.length) {
   $('#c-satir').addEventListener('input', cHes); $('#c-temizle').onclick = () => { cs.forEach(tr => $('input', tr).value = ''); cHes(); }; cHes();
   $('#c-kopya').onclick = async e => { try { await navigator.clipboard.writeText(cMetin); e.target.textContent = 'Kopyalandı'; } catch { e.target.textContent = 'Kopyalanamadı'; } setTimeout(() => e.target.textContent = 'Listeyi kopyala', 1800); };
 
+  /* Fiyatlar gizliyken bölge listesi yerine ton fiyatı kutusu gelir */
+  const birimF = (e, cap) => e.tagName === 'INPUT' ? oku(e.value) || null : fiyat(e.value, cap);
+
   /* Metraj */
   const mg = $('#m-satir'), mb = $('#m-bolge'); let metraj = [], mTon = 0, mTutar = null;
   const satir = (cap = 12, mik = '', bir = 'adet') => { const tr = el('tr'), hc = (...x) => { const td = el('td'); td.append(...x); tr.append(td); return td; };
@@ -251,10 +254,10 @@ if (sek.length) {
     const m = el('input'); m.inputMode = 'decimal'; m.value = mik; m.ariaLabel = 'Miktar'; const b = el('select'); [['adet', 'adet'], ['metre', 'metre'], ['ton', 'ton'], ['kg', 'kg']].forEach(([v, t]) => b.append(new Option(t, v, false, v === bir))); b.ariaLabel = 'Birim';
     const y = el('input'); y.inputMode = 'decimal'; y.value = n(V.boy); y.ariaLabel = 'Boy'; hc(c); hc(m); hc(b); hc(y); const o = [0, 1, 2].map(() => { const td = hc(); td.className = 's'; return td; });
     const s = el('button', 'sil', '×'); s.type = 'button'; s.ariaLabel = 'Satırı sil'; s.onclick = () => { tr.remove(); if (!mg.children.length) mg.append(satir()); mHes(); }; hc(s); tr._ = { c, m, b, y, o }; return tr; };
-  const mHes = () => { metraj = []; let top = 0, eksik = false; [...mg.children].forEach(tr => { const { c, m, b, y, o } = tr._, cap = +c.value, k = KG[cap], v = oku(m.value), boy = oku(y.value) || V.boy, w = { adet: v * boy * k, metre: v * k, ton: v * 1000, kg: v }[b.value], f = fiyat(mb.value, cap);
+  const mHes = () => { metraj = []; let top = 0, eksik = false; [...mg.children].forEach(tr => { const { c, m, b, y, o } = tr._, cap = +c.value, k = KG[cap], v = oku(m.value), boy = oku(y.value) || V.boy, w = { adet: v * boy * k, metre: v * k, ton: v * 1000, kg: v }[b.value], f = birimF(mb, cap);
       o[0].textContent = w ? kg(w) : '–'; o[1].textContent = w ? n(w / k / boy) : '–'; o[2].textContent = w && f != null ? para(f * w / 1000) : '–'; if (w) { metraj.push({ cap, w, f }); top += w; if (f == null) eksik = true; } });
-    mTon = top / 1000; mTutar = eksik || !top ? null : metraj.reduce((a, x) => a + x.f * x.w / 1000, 0); $('#m-ton').textContent = kg(top); $('#m-tutar').textContent = eksik ? 'Bu bölgede eksik çap var' : para(mTutar); $('#m-tir').textContent = top ? n(Math.ceil(mTon / V.tir)) : '–';
-    $('#m-wa').href = waUrl(`Merhaba, aşağıdaki liste için fiyat almak istiyorum (${mb.selectedOptions[0]?.text ?? ''}):\n` + metraj.map(x => `- Ø${x.cap}: ${kg(x.w)}`).join('\n') + `\nToplam: ${kg(top)}`, 'metraj'); };
+    mTon = top / 1000; mTutar = eksik || !top ? null : metraj.reduce((a, x) => a + x.f * x.w / 1000, 0); $('#m-ton').textContent = kg(top); $('#m-tutar').textContent = mTutar == null ? (eksik && P.open ? 'Bu bölgede eksik çap var' : '–') : para(mTutar); $('#m-tir').textContent = top ? n(Math.ceil(mTon / V.tir)) : '–';
+    $('#m-wa').href = waUrl(`Merhaba, aşağıdaki liste için fiyat almak istiyorum${mb.selectedOptions ? ` (${mb.selectedOptions[0]?.text ?? ''})` : ''}:\n` + metraj.map(x => `- Ø${x.cap}: ${kg(x.w)}`).join('\n') + `\nToplam: ${kg(top)}`, 'metraj'); };
   mg.append(satir(8, '500'), satir(12, '400'), satir(16, '250')); $('#metraj').addEventListener('input', mHes); $('#m-ekle').onclick = () => { mg.append(satir()); mHes(); mg.lastChild._.m.focus(); }; mHes();
   $('#m-teklif').addEventListener('click', () => { try { sessionStorage.setItem('metraj', JSON.stringify(metraj.map(x => ['Nervürlü demir Ø' + x.cap, (x.w / 1000).toFixed(3).replace('.', ',')]))); } catch {} });
 
@@ -268,8 +271,8 @@ if (sek.length) {
     ozet = `Miktar: ${n(t, 2)} ton\n` + L.map(([a, v]) => `${a}: ${para(v, 2)}`).join('\n') + `\nSatıcıya ödenecek: ${para(od, 2)}`; $('#r-wa').href = waUrl('Merhaba, aşağıdaki hesap için kesin fiyat almak istiyorum:\n' + ozet, 'maliyet'); };
   const al = () => { const k = $('#mal-kalem').value, r = bolge($('#mal-bolge').value), v = r?.p[k]?.v, it = P.items[k]; if (v == null) { $('#mal-durum').textContent = `${r?.name ?? 'Bu bölge'} için ${it.short} fiyatı yayımlanmıyor. Başka bölge seçin veya fiyatı elle girin.`; return; }
     mf.fiyat.value = n(v); mf.kdvdahil.value = it.kdv === 'dahil' ? '1' : '0'; $('#mal-durum').textContent = `${r.name} ${it.short}: ${para(v)}/ton, KDV ${it.kdv}.`; malHes(); };
-  mf.addEventListener('input', malHes); mf.addEventListener('submit', e => e.preventDefault()); $('#mal-al').onclick = al; al(); malHes();
-  $('#m-maliyet').onclick = () => { if (mTon) mf.ton.value = n(mTon, 3); if (mTutar) { mf.fiyat.value = n(mTutar / mTon, 2); mf.kdvdahil.value = '1'; $('#mal-durum').textContent = 'Fiyat, metraj listesinin ton ortalamasıdır.'; } malHes(); ac('maliyet'); $('.sekmeler').scrollIntoView({ block: 'center' }); };
+  mf.addEventListener('input', malHes); mf.addEventListener('submit', e => e.preventDefault()); if ($('#mal-al')) { $('#mal-al').onclick = al; al(); } malHes();
+  $('#m-maliyet').onclick = () => { if (mTon) mf.ton.value = n(mTon, 3); if (mTutar) { mf.fiyat.value = n(mTutar / mTon, 2); mf.kdvdahil.value = '1'; if ($('#mal-durum')) $('#mal-durum').textContent = 'Fiyat, metraj listesinin ton ortalamasıdır.'; } malHes(); ac('maliyet'); $('.sekmeler').scrollIntoView({ block: 'center' }); };
   $('#r-kopya').onclick = async e => { try { await navigator.clipboard.writeText(ozet); e.target.textContent = 'Kopyalandı'; } catch { e.target.textContent = 'Kopyalanamadı'; } setTimeout(() => e.target.textContent = 'Hesabı kopyala', 1800); };
 
   /* Çelik hasır */
@@ -282,7 +285,7 @@ if (sek.length) {
   hf.addEventListener('input', hHes); hf.addEventListener('submit', e => e.preventDefault()); hHes();
 
   /* İnşaat alanı */
-  const inf = $('#ins-form'), iHes = () => { const al = oku(inf.alan.value) * oku(inf.kat.value), t = al * oku(inf.kg.value) * (1 + oku(inf.fire.value) / 100) / 1000, f = fiyat($('#ins-bolge').value, 16);
+  const inf = $('#ins-form'), iHes = () => { const al = oku(inf.alan.value) * oku(inf.kat.value), t = al * oku(inf.kg.value) * (1 + oku(inf.fire.value) / 100) / 1000, f = birimF($('#ins-bolge'), 16);
     $('#i-ton').textContent = n(t, 1) + ' ton'; $('#i-alan').textContent = n(al) + ' m²'; $('#i-tutar').textContent = f == null ? '–' : para(f * t); $('#i-tir').textContent = n(Math.ceil(t / V.tir)); $('#i-wa').href = waUrl(`Merhaba, ${n(al)} m² inşaat için yaklaşık ${n(t, 1)} ton nervürlü demir fiyatı almak istiyorum.`, 'insaat'); };
   inf.addEventListener('input', iHes); inf.addEventListener('submit', e => e.preventDefault()); iHes();
 }

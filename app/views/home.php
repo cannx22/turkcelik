@@ -87,7 +87,7 @@
 
 <?php if (setting('b_hakkimizda') === '1'): ?>
 <section class="marka"><img src="<?= img(ay('marka_gorsel')) ?>" alt="" loading="lazy"><div class="kap marka-ic"><h2><?= e(setting('hak_baslik')) ?></h2><div><p><?= e(setting('hak_ozet')) ?></p><a class="baglanti" href="<?= url('hakkimizda') ?>">Hakkımızda</a></div></div></section>
-<?php endif; if (setting('b_guven') === '1' && ($f = rows('SELECT * FROM facts WHERE visible=1 ORDER BY sort,id LIMIT 3'))): ?><dl class="kap guven"><?php foreach ($f as $x): ?><div><dd><?= e($x['value']) ?></dd><dt><?= e($x['label']) ?></dt></div><?php endforeach; if (setting('sayac_goster') === '1'): ?><div><dd data-sayac><?= tl(sayac()) ?></dd><dt>site ziyareti (sayaç <?= tl(setting('sayac_taban')) ?>’den başlatıldı)</dt></div><?php endif ?></dl><?php endif ?>
+<?php endif; if (setting('b_guven') === '1' && ($f = rows('SELECT * FROM facts WHERE visible=1 ORDER BY sort,id LIMIT 3'))): ?><dl class="kap guven"><?php foreach ($f as $x): ?><div><dd><?= e($x['value']) ?></dd><dt><?= e($x['label']) ?></dt></div><?php endforeach; if (setting('sayac_goster') === '1'): ?><div><dd data-sayac><?= tl(sayac()) ?></dd><dt>site ziyareti</dt></div><?php endif ?></dl><?php endif ?>
 
 <?php if (setting('b_faaliyet') === '1' && ($fa = rows('SELECT * FROM areas WHERE visible=1 ORDER BY sort,id'))): ?>
 <section class="bolum ust-siki"><div class="kap"><div class="baslik"><h2><?= e(setting('faaliyet_baslik')) ?></h2></div><?php require __DIR__ . '/_faaliyet.php' ?></div></section>

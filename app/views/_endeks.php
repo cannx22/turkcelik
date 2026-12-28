@@ -19,7 +19,7 @@ $dv = array_filter(array_map(fn($r) => degisim30($r['p']['d12'] ?? null), $b['re
 <div class="kap sahne-son">
   <div class="ter-kart"><?php foreach (ay_kalem('endeks_kalem') as $k): if (!($a = $b['avg'][$k] ?? null) || $b['items'][$k]['grp'] === 'doviz') continue; $ad = $k === 'd12' ? 'TCD, inşaat demiri' : $b['items'][$k]['name']; ?><button type="button" data-endeks="<?= e($k) ?>" data-ad="<?= e($k === 'd12' ? ay('endeks_ad') : $ad . ' endeksi') ?>" aria-pressed="<?= $k === 'd12' ? 'true' : 'false' ?>"<?= $gG ? '' : ' disabled' ?>><span><?= e($ad) ?></span><b><?= tl($a['e'], 2) ?></b><?php require __DIR__ . '/_yon.php' ?></button><?php endforeach;
     foreach (['usd', 'eur'] as $k): if (!($a = $b['avg'][$k] ?? null)) continue; ?><div><span><?= e($b['items'][$k]['name']) ?>, TCMB</span><b><?= tl($a['v'], 2) ?></b><?php require __DIR__ . '/_yon.php' ?></div><?php endforeach ?></div>
-  <a class="kilit-kart" href="<?= e(wa('Merhaba, bugünkü demir fiyatını öğrenmek istiyorum.', 'kilit')) ?>" target="_blank" rel="noopener"><span><?= e(ay('kilit_baslik')) ?><small><?= e(ay('kilit_metin')) ?></small></span><b aria-hidden="true">••.•••</b><strong>Fiyatı öğren<?= icon('ok') ?></strong></a>
+  <a class="kilit-kart" href="<?= e(wa('Merhaba, bugünkü demir fiyatını öğrenmek istiyorum.', 'kilit')) ?>" target="_blank" rel="noopener"><span><?= e(ay('kilit_baslik')) ?><small><?= e(ay('kilit_metin')) ?></small></span><strong>Fiyatı öğren<?= icon('ok') ?></strong></a>
 </div></section>
 
 <?php $ue = array_filter(ay_kalem('urun_endeks'), fn($k) => isset($b['avg'][$k]['e'])); $yan = $gN || $ue; if ($gF || $yan): $kapali = count($b['regions']) - count($acik); ?>
