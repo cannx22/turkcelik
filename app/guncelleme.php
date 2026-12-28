@@ -1,6 +1,6 @@
 <?php
 /* Veritabanı güncellemeleri. Panelden değiştirilmiş içeriklerin üzerine yazmaz. */
-function guncelle(PDO $db): void { guncelle_1($db); guncelle_2($db); guncelle_3($db); guncelle_4($db); guncelle_5($db); guncelle_6($db); guncelle_7($db); guncelle_8($db); guncelle_9($db); }
+function guncelle(PDO $db): void { guncelle_1($db); guncelle_2($db); guncelle_3($db); guncelle_4($db); guncelle_5($db); guncelle_6($db); guncelle_7($db); guncelle_8($db); guncelle_9($db); guncelle_10($db); }
 function guncelle_1(PDO $db): void {
     if ((int) $db->query('PRAGMA user_version')->fetchColumn() >= 1) return;
     $db->exec('BEGIN IMMEDIATE');
@@ -203,6 +203,26 @@ function guncelle_9(PDO $db): void {
         $s = $db->prepare('INSERT INTO gallery(image,caption,sort,visible) VALUES(?,?,?,1)'); $n = 0;
         foreach ($yeni as $f => $ad) $s->execute([$f, $ad, ++$n]);
         $db->exec('PRAGMA user_version=9');
+        $db->exec('COMMIT');
+    } catch (Throwable $t) { $db->exec('ROLLBACK'); throw $t; }
+}
+/* Firmanın yenilenmiş görselleri. Sunucudaki uploads kalıcı olduğu için yeni adla gelir, kullanıldığı her yerde eskisinin yerine geçer. */
+function guncelle_10(PDO $db): void {
+    if ((int) $db->query('PRAGMA user_version')->fetchColumn() !== 9) return;
+    $ad = ['depo-genel', 'depo-sevkiyat', 'depo-yukleme', 'depo-kangal', 'filo', 'kivilcim', 'santiye'];
+    foreach ($ad as $f) {
+        $yer = ROOT . "/uploads/$f-2.jpg"; $kaynak = "/opt/ilk-uploads/$f-2.jpg";
+        if (!is_file($yer) && @is_file($kaynak)) @copy($kaynak, $yer);
+        if (!is_file($yer)) return; // görsel gelmeden bağlantılar değişmez, sonraki açılışta yeniden denenir
+    }
+    $db->exec('BEGIN IMMEDIATE');
+    if ((int) $db->query('PRAGMA user_version')->fetchColumn() !== 9) { $db->exec('COMMIT'); return; }
+    try {
+        foreach ($ad as $f) {
+            foreach (['products', 'branches', 'gallery', 'areas', 'views', 'posts'] as $t) $db->exec("UPDATE $t SET image='$f-2.jpg' WHERE image='$f.jpg'");
+            $db->exec("UPDATE settings SET v='$f-2.jpg' WHERE v='$f.jpg'");
+        }
+        $db->exec('PRAGMA user_version=10');
         $db->exec('COMMIT');
     } catch (Throwable $t) { $db->exec('ROLLBACK'); throw $t; }
 }
